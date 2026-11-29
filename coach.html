@@ -59,7 +59,7 @@ function render(){
 $('view').addEventListener('change',render);$('statPeriod').addEventListener('change',render);
 try{
  firebase.initializeApp(firebaseConfig);
- const database=firebase.database();
+ const database=firebase.database();let heartbeatConnected=false;const heartbeatDb=database;function sendHeartbeat(){if(heartbeatConnected)heartbeatDb.ref('heartbeats/coach').set(firebase.database.ServerValue.TIMESTAMP).catch(()=>{});}heartbeatDb.ref('.info/connected').on('value',snap=>{heartbeatConnected=snap.val()===true;if(heartbeatConnected)sendHeartbeat()});setInterval(sendHeartbeat,5000);
  database.ref('.info/connected').on('value',snap=>{connected=snap.val()===true;connectionKnown=true;updateConnectionStatus()});
  database.ref('coachFeeds/'+token).on('value',snap=>{
   data=snap.val();lastReceivedAt=Date.now();readError='';
