@@ -18,7 +18,7 @@ function renderDetails(s){const banner=document.getElementById('eventBanner');ba
 if(params.get('preview')==='1')renderDetails({eventTitle:params.get('event')||'THANKSGIVING TOURNAMENT',homeFouls:3,awayFouls:5,homeBonus:true,awayBonus:false});
 const firebaseConfig = {apiKey:"AIzaSyCmbcrD-d1zMFjkdWKvpJBxqEDp-3BNjZQ",authDomain:"vp-basketball-live.firebaseapp.com",databaseURL:"https://vp-basketball-live-default-rtdb.firebaseio.com",projectId:"vp-basketball-live",storageBucket:"vp-basketball-live.firebasestorage.app",messagingSenderId:"405301992818",appId:"1:405301992818:web:17f0ee3bb0f90be69c51eb"};
 try{
- if(params.get('preview')!=='1'){firebase.initializeApp(firebaseConfig);
+ if(params.get('preview')!=='1'){firebase.initializeApp(firebaseConfig);if(params.get('prism')==='1'){let heartbeatConnected=false;const heartbeatDb=firebase.database();function sendHeartbeat(){if(heartbeatConnected)heartbeatDb.ref('heartbeats/prism').set(firebase.database.ServerValue.TIMESTAMP).catch(()=>{});}heartbeatDb.ref('.info/connected').on('value',snap=>{heartbeatConnected=snap.val()===true;if(heartbeatConnected)sendHeartbeat()});setInterval(sendHeartbeat,5000);}
  firebase.database().ref('liveScore').on('value',snap=>{
   const s=snap.val();if(!s){initialLive=false;return;}renderDetails(s);renderSpot(s.spotlight);initialLive=false;
   document.getElementById('homeScore').textContent=Number(s.home)||0;
