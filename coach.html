@@ -4,7 +4,7 @@
 <small>VILLA PARK BASKETBALL</small><h1>Live Coach Dashboard</h1><p id="status">Connecting to live statistics…</p>
 <div id="eventTitle" style="font-weight:bold;margin-bottom:8px" hidden></div><div class="scores"><div class="box"><small>VILLA PARK</small><div class="big" id="home">—</div><div id="homeFouls" class="warn"></div></div><div class="box"><small id="opponent">OPPONENT</small><div class="big" id="away">—</div><div id="awayFouls" class="warn"></div></div><div class="box"><small>PERIOD</small><div class="big" id="period">—</div></div></div>
 <div id="vpTimeouts" style="margin-top:9px;color:#d9e8fa;font-size:13px" role="status" aria-live="polite">VILLA PARK TIMEOUTS — Waiting for updated game data</div>
-<div class="bar" style="margin-top:16px"><label>Period <select id="statPeriod"><option value="GAME">Full game</option></select></label><label>Players <select id="view"><option value="all">All players</option><option value="court">On court only</option></select></label><small>MIN = playing time recorded by controller. No clock appears on the livestream.</small></div>
+<div id="quarterFouls"></div><div class="bar" style="margin-top:16px"><label>Period <select id="statPeriod"><option value="GAME">Full game</option></select></label><label>Players <select id="view"><option value="all">All players</option><option value="court">On court only</option></select></label><small>MIN = playing time recorded by controller. Clock is optional on the livestream.</small></div>
 <div class="wrap"><table><thead><tr><th>Player</th><th>MIN</th><th>PTS</th><th>DUNK</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>FOUL</th><th>FG%</th><th>2PT%</th><th>3PT%</th><th>FT%</th></tr></thead><tbody id="players"><tr><td>Waiting for game data…</td></tr></tbody></table></div>
 <p><small>View only. Statistics refresh automatically when the scoring iPad sends updates. The link is a secret access link; anyone who obtains it can view the dashboard.</small></p>
 <script>
@@ -43,6 +43,7 @@ function render(){
    toEl.hidden=false;
   }else{toEl.hidden=false;toEl.textContent='VILLA PARK TIMEOUTS — Waiting for updated game data';}
  const periods=Array.isArray(data.periods)?data.periods:(data.format==='halves'?['H1','H2','OT1','OT2']:['Q1','Q2','Q3','Q4','OT1','OT2']);
+ $('quarterFouls').innerHTML=data.quarterScores?'<table><thead><tr><th>Period</th><th>VP PTS</th><th>OPP PTS</th><th>VP Fouls</th><th>OPP Fouls</th></tr></thead><tbody>'+periods.map(q=>{const v=data.quarterScores[q]||{};return '<tr><td>'+esc(q)+'</td>'+['home','away','homeFouls','awayFouls'].map(k=>'<td>'+Number(v[k]||0)+'</td>').join('')+'</tr>'}).join('')+'</tbody></table>':'';
  const selector=$('statPeriod'),current=selector.value;
  const wanted=['GAME',...periods];
  if(selector.dataset.options!==wanted.join(',')){
