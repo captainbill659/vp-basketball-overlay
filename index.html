@@ -10,8 +10,13 @@
 .sponsorLabel{color:#ffdc70;font-size:13px;font-weight:bold;text-transform:uppercase;letter-spacing:.08em}
 .sponsorName{display:block;margin-top:4px;font-size:26px;font-weight:900}
 .sponsorCard.halftime .sponsorName{font-size:38px}
+.sponsorLogo{display:block;margin:6px auto 0;max-width:95%;width:auto;height:50px;object-fit:contain}
+.sponsorLogo[hidden]{display:none}
+.sponsorCard.timeout .sponsorLogo{height:42px}
+.sponsorCard.halftime .sponsorLogo{height:90px}
+.sponsorName{overflow-wrap:anywhere}
 .overlayWrap.sponsorActive .spotlight{visibility:hidden}
-</style><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script></head><body><div class="overlayWrap"><div id="sponsorCard" class="sponsorCard" hidden><div id="sponsorLabel" class="sponsorLabel"></div><strong id="sponsorName" class="sponsorName"></strong></div><div id="spotlight" class="spotlight" hidden><img id="spotPhoto" class="spotPhoto" alt="" hidden><div id="spotNumber" class="spotNumber"></div><div><div id="spotHeadline" class="spotHeadline" hidden></div><div id="spotName" class="spotName"></div><div id="spotPoints" class="spotPoints"></div><div id="spotTotal" class="spotTotal"></div></div></div><div id="eventBanner" class="eventBanner" hidden></div><div class="scoreboard" role="img" aria-label="Basketball scoreboard"><div class="team home"><div class="teamInfo"><span class="name" id="homeName">SPARTANS</span><span class="fouls" id="homeFouls" hidden></span><span class="bonus" id="homeBonus" hidden>BONUS</span></div><span class="score" id="homeScore">42</span></div><div class="middle"><span id="gameClock" hidden style="font-size:24px;font-weight:900;font-variant-numeric:tabular-nums"></span><span class="period" id="period">Q3</span></div><div class="team away"><span class="score" id="awayScore">38</span><div class="teamInfo"><span class="name" id="awayName">OPPONENT</span><span class="fouls" id="awayFouls" hidden></span><span class="bonus" id="awayBonus" hidden>BONUS</span></div></div></div></div><script>
+</style><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script></head><body><div class="overlayWrap"><div id="sponsorCard" class="sponsorCard" hidden><div id="sponsorLabel" class="sponsorLabel"></div><img id="sponsorLogo" class="sponsorLogo" alt="" hidden><strong id="sponsorName" class="sponsorName"></strong></div><div id="spotlight" class="spotlight" hidden><img id="spotPhoto" class="spotPhoto" alt="" hidden><div id="spotNumber" class="spotNumber"></div><div><div id="spotHeadline" class="spotHeadline" hidden></div><div id="spotName" class="spotName"></div><div id="spotPoints" class="spotPoints"></div><div id="spotTotal" class="spotTotal"></div></div></div><div id="eventBanner" class="eventBanner" hidden></div><div class="scoreboard" role="img" aria-label="Basketball scoreboard"><div class="team home"><div class="teamInfo"><span class="name" id="homeName">SPARTANS</span><span class="fouls" id="homeFouls" hidden></span><span class="bonus" id="homeBonus" hidden>BONUS</span></div><span class="score" id="homeScore">42</span></div><div class="middle"><span id="gameClock" hidden style="font-size:24px;font-weight:900;font-variant-numeric:tabular-nums"></span><span class="period" id="period">Q3</span></div><div class="team away"><span class="score" id="awayScore">38</span><div class="teamInfo"><span class="name" id="awayName">OPPONENT</span><span class="fouls" id="awayFouls" hidden></span><span class="bonus" id="awayBonus" hidden>BONUS</span></div></div></div></div><script>
 // Standalone visual test. URL parameters can set initial display, e.g. ?home=42&away=38&q=3&opponent=ESPERANZA
 let liveClock=null;function drawClock(){const el=document.getElementById('gameClock');el.hidden=!liveClock||liveClock.show===false;if(el.hidden)return;const n=Math.max(0,Math.ceil((liveClock.remainingMs-(liveClock.running?Math.max(0,Date.now()-liveClock.at):0))/1000));el.textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}setInterval(drawClock,200);
 const params=new URLSearchParams(location.search);const fields={home:'homeScore',away:'awayScore',q:'period',opponent:'awayName'};for(const [key,id] of Object.entries(fields)){const value=params.get(key);if(value!==null){document.getElementById(id).textContent=key==='q'&&!/^Q/i.test(value)?'Q'+value:value.slice(0,24)}}
@@ -23,7 +28,7 @@ function renderSpot(s,preview=false){const box=document.getElementById('spotligh
 if(params.get('preview')==='1')renderSpot({id:'preview',at:Date.now(),name:'TEST PLAYER',number:'11',points:params.get('play')==='dunk'?2:3,kind:params.get('play')==='dunk'?'dunk':'three',total:12},true);
 function renderDetails(s){const banner=document.getElementById('eventBanner');banner.textContent=String(s.eventTitle||'').slice(0,80);banner.hidden=!banner.textContent.trim();for(const t of ['home','away']){const f=document.getElementById(t+'Fouls');f.hidden=typeof s[t+'Fouls']!=='number';f.textContent='FOULS: '+(s[t+'Fouls']??0);document.getElementById(t+'Bonus').hidden=s[t+'Bonus']!==true;}}
 if(params.get('preview')==='1')renderDetails({eventTitle:params.get('event')||'THANKSGIVING TOURNAMENT',homeFouls:3,awayFouls:5,homeBonus:true,awayBonus:false});
-const sponsors = ['StockRoom OC'];
+const defaultSponsors = [{name: 'StockRoom OC', logo: ''}];
 const sponsorLabels = new Map([
   ['warmups', 'Warmups presented by'],
   ['timeout', 'Timeout sponsor'],
@@ -36,7 +41,8 @@ function renderSponsor(banner) {
   const mode = banner?.mode;
   const label = sponsorLabels.get(mode);
   const now = Date.now();
-  const active = Boolean(label && banner.expiresAt > now);
+  const sponsors = Array.isArray(banner?.slides) ? banner.slides : defaultSponsors;
+  const active = Boolean(label && sponsors.length && banner.expiresAt > now);
   sponsorCard.hidden = !active;
   sponsorCard.parentElement.classList.toggle('sponsorActive', active);
   if (!active) return;
@@ -44,7 +50,13 @@ function renderSponsor(banner) {
   const slide = mode === 'timeout' ? 0 : Math.floor(elapsed / 6000);
   sponsorCard.className = 'sponsorCard ' + mode;
   document.getElementById('sponsorLabel').textContent = label;
-  document.getElementById('sponsorName').textContent = sponsors[slide % sponsors.length];
+  const sponsor = sponsors[slide % sponsors.length];
+  document.getElementById('sponsorName').textContent = String(sponsor.name || '').slice(0, 60);
+  const logo = document.getElementById('sponsorLogo');
+  const source = sponsor.logo;
+  logo.hidden = !(typeof source === 'string' && /^data:image\/(webp|png);base64,[\w+/]+=*$/.test(source));
+  if (logo.hidden) logo.removeAttribute('src');
+  else if (logo.getAttribute('src') !== source) logo.src = source;
   const nextSlide = mode === 'timeout' || sponsors.length === 1 ? Infinity : 6000 - elapsed % 6000;
   sponsorTick = setTimeout(() => renderSponsor(banner), Math.min(banner.expiresAt - now, nextSlide));
 }

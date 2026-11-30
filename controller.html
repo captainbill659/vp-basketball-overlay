@@ -8,6 +8,10 @@ body{padding:7px 10px}header h1{font-size:20px;margin:0}header small{font-size:1
 .scoregrid{margin:5px 0;gap:7px}.scorebox{padding:5px 9px}.scorebox>b{font-size:12px}.score{font-size:clamp(30px,4.5vw,46px);line-height:1}.scorebox>.muted{display:none}
 .points{display:flex;justify-content:center;gap:6px}.points button{min-height:42px;padding:5px 13px;font-size:17px}
 .controls{gap:5px}.controls button{padding:6px 9px;min-height:40px;font-size:12px}.controls select{padding:5px}
+#manageSponsors{margin-top:10px}#manageSponsors summary{cursor:pointer;min-height:34px}
+#sponsorList{padding:0;list-style:none}#sponsorList li,#sponsorEditor{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+#sponsorList img{width:52px;height:36px;object-fit:contain}#sponsorList span{min-width:140px;overflow-wrap:anywhere}
+#sponsorEditor label{max-width:100%}#sponsorEditor input{max-width:100%}
 #sponsorControls{justify-content:flex-start;gap:8px}#sponsorControls button{min-height:44px}#sponsorControls [aria-pressed="true"]{outline:2px solid #ffd66c;outline-offset:1px}
 #clockPanel{padding:6px 10px;margin-top:6px}#clockPanel h2{font-size:13px;margin:0}#clockPanel .topline{margin-top:3px!important}#clockDisplay{font-size:29px!important}#clockPanel .actions{gap:5px}#clockPanel .actions button{min-height:42px;padding:5px 10px;font-size:13px}#clockPanel .foot{display:none}
 #clockSettings{margin-top:6px}#clockSettings summary{cursor:pointer;color:#b9d6ff;font-size:12px}#clockSettings .controls{margin-top:7px}
@@ -39,6 +43,18 @@ body{padding:7px 10px}header h1{font-size:20px;margin:0}header small{font-size:1
 <button type="button" data-sponsor-mode="game">Back to Game</button>
 <span id="sponsorStatus" class="muted" role="status"></span>
 </div>
+<details id="manageSponsors">
+<summary>Manage Sponsors</summary>
+<ul id="sponsorList"></ul>
+<div id="sponsorEditor">
+<label>Sponsor name <input id="sponsorInput" type="text" maxlength="60" placeholder="Business name"></label>
+<label>Logo (optional) <input id="sponsorFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<label id="removeLogoLabel" hidden><input id="removeLogo" type="checkbox"> Remove current logo</label>
+<button type="button" id="saveSponsor">Add Sponsor</button>
+<button type="button" id="cancelSponsor" hidden>Cancel Edit</button>
+</div>
+<p id="sponsorMessage" class="muted" role="status">Sponsor settings are saved in this browser.</p>
+</details>
 </section>
 <section class="panel" id="clockPanel"><h2>Game / warmup / halftime clock</h2><div class="actions"><button id="warmMode">Warmup</button><button id="gameMode">Game</button><button id="halfMode">Halftime</button><label><input type="checkbox" id="showClock" checked> Show clock on overlay</label></div><details id="clockSettings"><summary>Game timing setup (tap to expand)</summary><div class="controls"><label>Game format <select id="gameFormat"><option value="quarters">4 quarters</option><option value="halves">2 halves</option></select></label><label>Minutes per period <input id="periodMinutes" type="number" min="1" max="60" value="8" style="width:75px"></label><label>Overtime minutes <input id="otMinutes" type="number" min="1" max="30" value="4" style="width:75px"></label><button class="secondary" id="applyClock">Apply game timing</button></div></details><div class="topline" style="margin-top:10px"><strong id="clockPeriod">Q1</strong><strong id="clockDisplay" style="font-size:40px;font-variant-numeric:tabular-nums">8:00</strong><span class="pill" id="clockStatus">Paused</span></div><div class="clockControlsLayout"><div class="actions clockMainControls"><button id="clockToggle" type="button">▶ START CLOCK</button><button id="clockMinus5" class="secondary" type="button">−5 sec</button><button id="clockPlus5" class="secondary" type="button">+5 sec</button><button id="clockAdjust" class="secondary">Set time</button><button id="clockNext" class="secondary">Next period</button></div><div class="clockTimeoutControls"><div class="timeoutButtons"><button id="timeout30" class="timeout" type="button">TO-30</button><button id="timeout60" class="timeout" type="button">TO-60</button></div><div id="timeoutCounts" role="status">Villa Park timeouts remaining: 30-sec 2 · 60-sec 3</div></div></div><p class="foot">Clock visibility on PRISM is optional. Only time while running counts toward the five on-court players. Villa Park fouls pause the clock automatically. Pause manually for opponent fouls and other stoppages. Set time to match the gym clock. A reload pauses the clock for safety.</p></section><h2 id="courtTitle">On the court — tap a player</h2><div class="court" id="court"></div>
 <section class="quick"><div id="lastEntry" role="status" aria-live="polite">Last entry: None yet</div><div class="topline"><strong id="selectedLabel">Select a player above</strong><span class="muted" id="selectedStats"></span></div><div class="quickgrid v42grid" style="margin-top:10px"><button data-action="points" data-value="1">+1 Point</button><button data-action="points" data-value="2">+2 Points</button><button data-action="points" data-value="3">+3 Points</button><button data-action="points" data-value="2" data-dunk="true" class="dunk">DUNK +2</button><button data-action="missFT" class="stat">Miss FT</button><button data-action="miss2" class="stat">Miss 2PT</button><button data-action="miss3" class="stat">Miss 3PT</button><button data-action="rebO" class="stat">Off. Reb +1</button><button data-action="rebD" class="stat">Def. Reb +1</button><button data-action="steal" class="stat">Steal +1</button><button data-action="block" class="stat">Block +1</button><button data-action="turnover" class="stat">Turnover +1</button></div><p class="foot">Made +1 counts as a made free throw; +2/+3 count as made field goals. DUNK +2 counts as a made 2PT field goal and one dunk. Use Undo to correct the most recent action.</p></section>
@@ -173,9 +189,144 @@ let coachSyncing=false,coachPending=false;
 async function syncCoach(){if(!currentUser||coachSyncing||!coachPending)return;coachSyncing=true;coachPending=false;try{await db.ref('coachFeeds/vB4HOL0Kf5OI7r6pb1noEieM6HwUEIzq').set(coachPayload());$('coachFeedStatus').textContent=''}catch(e){$('coachFeedStatus').textContent='🔴 Coach feed unavailable';}finally{coachSyncing=false;if(coachPending&&navigator.onLine)setTimeout(syncCoach,250)}}
 const sponsorButtons = [...$('sponsorControls').querySelectorAll('button')];
 let sponsorTimer;
+const sponsorStorageKey = 'vp-basketball-sponsors-v1';
+const sponsorLimit = 12;
+let sponsorList = [{name: 'StockRoom OC', logo: ''}];
+let editedSponsor = null;
+let timeoutSponsorIndex = 0;
+try {
+  const savedSponsors = JSON.parse(localStorage.getItem(sponsorStorageKey));
+  if (Array.isArray(savedSponsors)) sponsorList = savedSponsors;
+} catch (error) {
+  $('sponsorMessage').textContent = 'Could not load saved sponsors.';
+}
+
+function renderSponsorList() {
+  $('sponsorList').replaceChildren();
+  sponsorList.forEach((sponsor, index) => {
+    const row = document.createElement('li');
+    if (sponsor.logo) {
+      const image = document.createElement('img');
+      image.src = sponsor.logo;
+      image.alt = '';
+      row.append(image);
+    }
+    const name = document.createElement('span');
+    name.textContent = sponsor.name;
+    row.append(name);
+    for (const action of ['Edit', 'Remove']) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = action;
+      button.className = 'secondary';
+      button.setAttribute('aria-label', action + ' ' + sponsor.name);
+      button.onclick = () => {
+        if (action === 'Edit') {
+          resetSponsorEditor(index);
+          $('sponsorInput').focus();
+        } else {
+          saveSponsorList(sponsorList.filter((_, position) => position !== index));
+        }
+      };
+      row.append(button);
+    }
+    $('sponsorList').append(row);
+  });
+}
+
+function resetSponsorEditor(index = null) {
+  editedSponsor = index;
+  const sponsor = sponsorList[index];
+  $('sponsorInput').value = sponsor?.name || '';
+  $('sponsorFile').value = '';
+  $('removeLogo').checked = false;
+  $('removeLogoLabel').hidden = !sponsor?.logo;
+  $('cancelSponsor').hidden = index === null;
+  $('saveSponsor').textContent = index === null ? 'Add Sponsor' : 'Save Changes';
+}
+
+function saveSponsorList(next) {
+  try {
+    localStorage.setItem(sponsorStorageKey, JSON.stringify(next));
+  } catch (error) {
+    $('sponsorMessage').textContent = 'Could not save sponsors. Your previous list is still active.';
+    return;
+  }
+  sponsorList = next;
+  timeoutSponsorIndex %= Math.max(1, next.length);
+  if (!next.length) {
+    state.sponsor = null;
+    commit();
+  } else {
+    queueSync();
+  }
+  renderSponsorList();
+  resetSponsorEditor();
+  $('sponsorMessage').textContent = 'Sponsor list saved.';
+}
+
+async function readSponsorLogo(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = reject;
+      image.src = url;
+    });
+    const canvas = document.createElement('canvas');
+    let scale = Math.min(1, 480 / image.naturalWidth, 240 / image.naturalHeight);
+    for (let attempt = 0; attempt < 8; attempt++) {
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      const logo = canvas.toDataURL('image/webp', 0.85);
+      if (logo.length <= 32000) return logo;
+      scale *= 0.75;
+    }
+    throw new Error('Logo could not be resized.');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+$('cancelSponsor').onclick = () => resetSponsorEditor();
+$('saveSponsor').onclick = async () => {
+  const name = $('sponsorInput').value.trim();
+  if (!name || (editedSponsor === null && sponsorList.length >= sponsorLimit)) {
+    $('sponsorMessage').textContent = !name ? 'Enter a sponsor name.' : 'The list holds up to ' + sponsorLimit + ' sponsors.';
+    return;
+  }
+  const file = $('sponsorFile').files[0];
+  const index = editedSponsor;
+  let logo = $('removeLogo').checked ? '' : sponsorList[index]?.logo || '';
+  const editor = $('manageSponsors');
+  const controls = [...editor.querySelectorAll('button, input')];
+  controls.forEach(control => { control.disabled = true; });
+  try {
+    if (file) {
+      try {
+        logo = await readSponsorLogo(file);
+      } catch (error) {
+        $('sponsorMessage').textContent = 'Choose a readable PNG, JPEG, or WebP logo.';
+        return;
+      }
+    }
+    const next = sponsorList.slice();
+    next[index ?? next.length] = {name, logo};
+    saveSponsorList(next);
+  } finally {
+    controls.forEach(control => { control.disabled = false; });
+  }
+};
+renderSponsorList();
 function sponsorPayload() {
   const banner = state.sponsor;
-  return banner && banner.expiresAt > Date.now() ? banner : null;
+  if (!banner || banner.expiresAt <= Date.now() || !sponsorList.length) return null;
+  const slides = banner.mode === 'timeout'
+    ? [sponsorList[(banner.timeoutIndex || 0) % sponsorList.length]]
+    : sponsorList;
+  return {...banner, slides};
 }
 function renderSponsorControls() {
   const banner = sponsorPayload();
@@ -190,8 +341,13 @@ function renderSponsorControls() {
 for (const button of sponsorButtons) {
   button.addEventListener('click', () => {
     const mode = button.dataset.sponsorMode;
+    if (mode !== 'game' && !sponsorList.length) {
+      $('sponsorStatus').textContent = 'Add a sponsor in Manage Sponsors first.';
+      return;
+    }
     state.sponsor = mode === 'game' ? null : {
       mode,
+      timeoutIndex: mode === 'timeout' ? timeoutSponsorIndex++ % sponsorList.length : 0,
       startedAt: Date.now(),
       expiresAt: Date.now() + (mode === 'timeout' ? 15000 : 1800000)
     };
