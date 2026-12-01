@@ -5,6 +5,25 @@
 .overlayWrap{top:auto;bottom:18px}.spotlight{position:absolute;bottom:calc(100% + 7px);left:0;width:285px;display:flex;align-items:center;gap:10px;padding:8px;background:#142b52;border:1px solid white;border-radius:9px;box-shadow:0 3px 10px #0005;color:white;animation:rise .18s ease-out}.spotlight[hidden]{display:none}.spotPhoto{width:64px;height:64px;object-fit:contain}.spotNumber{font-size:24px;font-weight:bold}.spotName{font-size:16px;font-weight:bold;overflow-wrap:anywhere}.spotPoints{color:#ffdc70;font-size:19px;font-weight:bold}.spotTotal{font-size:12px}@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@media(max-width:550px){.overlayWrap{transform-origin:bottom center}}
 .spotHeadline{font-size:22px;font-weight:900;font-style:italic;color:#ffdc70;letter-spacing:.4px;line-height:1.05;margin-bottom:4px}.spotlight.three{border-color:#ffdc70;animation:threeBurst .55s ease-out, goldGlow .85s ease-in-out 3}.spotlight.dunk{border-color:#ffdc70;animation:dunkImpact .5s ease-out, goldGlow .85s ease-in-out 3}.spotlight.three .spotHeadline{animation:headlineBurst .45s ease-out}.spotlight.dunk .spotHeadline{animation:headlineBurst .35s ease-out}@keyframes threeBurst{0%{opacity:0;transform:translateY(9px) scale(.88)}55%{opacity:1;transform:scale(1.035)}100%{transform:scale(1)}}@keyframes dunkImpact{0%{opacity:0;transform:translateY(-18px)}45%{opacity:1;transform:translateY(0)}60%{transform:translateX(-4px)}75%{transform:translateX(4px)}100%{transform:translateX(0)}}@keyframes goldGlow{0%,100%{box-shadow:0 0 5px #ffdc7066}50%{box-shadow:0 0 17px #ffdc70aa}}@keyframes headlineBurst{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.spotlight,.spotlight.three,.spotlight.dunk,.spotHeadline{animation:none!important}}
 .sponsorCard{position:absolute;bottom:calc(100% + 8px);left:0;width:100%;background:#142b52;border:1px solid #fff;border-radius:10px;color:#fff;text-align:center;padding:10px 14px;box-shadow:0 3px 10px #0007}
+.overlayWrap.warmupLayout{display:grid;grid-template-columns:minmax(0,1fr) clamp(96px,22vw,190px);gap:4px 8px;align-items:end;width:max-content;max-width:calc(100vw - 24px)}
+.warmupLayout .eventBanner{grid-column:1/-1;grid-row:1}
+.warmupLayout .scoreboard{grid-column:1;grid-row:2;min-width:0}
+.warmupLayout .sponsorCard.warmups{position:static;grid-column:2;grid-row:2;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;height:75px;padding:4px 6px;overflow:hidden}
+.sponsorCard.warmups .sponsorLabel{font-size:10px;letter-spacing:0}
+.sponsorCard.warmups .sponsorLogo{height:34px;margin:0}
+.sponsorCard.warmups .sponsorName{font-size:13px;line-height:1.1;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.sponsorCard.warmups .sponsorName[hidden]{display:none}
+@media(max-width:800px){
+  .overlayWrap.warmupLayout{max-width:calc(100vw - 16px);transform:translateX(-50%)}
+  .warmupLayout .scoreboard,.warmupLayout .sponsorCard.warmups{height:58px}
+  .warmupLayout .team{flex:1;min-width:0;gap:4px;padding:0 clamp(3px,1vw,10px)}
+  .warmupLayout .teamInfo{min-width:0}
+  .warmupLayout .name{font-size:clamp(9px,2vw,14px);overflow:hidden;text-overflow:ellipsis}
+  .warmupLayout .score{font-size:clamp(18px,4vw,32px)}
+  .warmupLayout .middle{min-width:0;padding:0 4px}
+  .warmupLayout .period{font-size:clamp(8px,1.8vw,12px)}
+  .warmupLayout .sponsorCard.warmups .sponsorLogo{height:24px}
+}
 .sponsorCard.timeout{width:235px;left:auto;right:0}
 .sponsorCard.halftime{padding:22px 14px}
 .sponsorLabel{color:#ffdc70;font-size:13px;font-weight:bold;text-transform:uppercase;letter-spacing:.08em}
@@ -31,7 +50,7 @@ function renderDetails(s){const banner=document.getElementById('eventBanner');ba
 if(params.get('preview')==='1')renderDetails({eventTitle:params.get('event')||'THANKSGIVING TOURNAMENT',homeFouls:3,awayFouls:5,homeBonus:true,awayBonus:false});
 const defaultSponsors = [{name: 'StockRoom OC', logo: ''}];
 const sponsorLabels = new Map([
-  ['warmups', 'Warmups presented by'],
+  ['warmups', 'Warmup sponsor'],
   ['timeout', 'Timeout sponsor'],
   ['halftime', 'Halftime presented by']
 ]);
@@ -46,6 +65,7 @@ function renderSponsor(banner) {
   const active = Boolean(label && sponsors.length && banner.expiresAt > now);
   sponsorCard.hidden = !active;
   sponsorCard.parentElement.classList.toggle('sponsorActive', active);
+  sponsorCard.parentElement.classList.toggle('warmupLayout', active && mode === 'warmups');
   if (!active) return;
   const elapsed = Math.max(0, now - banner.startedAt);
   const slide = mode === 'timeout' ? 0 : Math.floor(elapsed / 6000);
