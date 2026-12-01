@@ -49,8 +49,13 @@ body{padding:7px 10px}header h1{font-size:20px;margin:0}header small{font-size:1
 <summary>Manage Sponsors</summary>
 <ul id="sponsorList"></ul>
 <div id="sponsorEditor">
-<label>Sponsor name <input id="sponsorInput" type="text" maxlength="60" placeholder="Business name"></label>
+<label>Business name (optional) <input id="sponsorInput" type="text" maxlength="60" placeholder="Business name"></label>
 <label>Logo (optional) <input id="sponsorFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<label>Show on stream <select id="sponsorDisplay">
+<option value="auto">Name and logo when available</option>
+<option value="logo">Logo only</option>
+<option value="name">Name only</option>
+</select></label>
 <label id="removeLogoLabel" hidden><input id="removeLogo" type="checkbox"> Remove current logo</label>
 <button type="button" id="saveSponsor">Add Sponsor</button>
 <button type="button" id="cancelSponsor" hidden>Cancel Edit</button>
@@ -214,14 +219,14 @@ function renderSponsorList() {
       row.append(image);
     }
     const name = document.createElement('span');
-    name.textContent = sponsor.name;
+    name.textContent = sponsor.name || 'Sponsor logo ' + (index + 1);
     row.append(name);
     for (const action of ['Edit', 'Remove']) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = action;
       button.className = 'secondary';
-      button.setAttribute('aria-label', action + ' ' + sponsor.name);
+      button.setAttribute('aria-label', action + ' ' + name.textContent);
       button.onclick = () => {
         if (action === 'Edit') {
           resetSponsorEditor(index);
@@ -241,6 +246,7 @@ function resetSponsorEditor(index = null) {
   const sponsor = sponsorList[index];
   $('sponsorInput').value = sponsor?.name || '';
   $('sponsorFile').value = '';
+  $('sponsorDisplay').value = sponsor?.display || 'auto';
   $('removeLogo').checked = false;
   $('removeLogoLabel').hidden = !sponsor?.logo;
   $('cancelSponsor').hidden = index === null;
@@ -295,15 +301,16 @@ async function readSponsorLogo(file) {
 $('cancelSponsor').onclick = () => resetSponsorEditor();
 $('saveSponsor').onclick = async () => {
   const name = $('sponsorInput').value.trim();
-  if (!name || (editedSponsor === null && sponsorList.length >= sponsorLimit)) {
-    $('sponsorMessage').textContent = !name ? 'Enter a sponsor name.' : 'The list holds up to ' + sponsorLimit + ' sponsors.';
+  if (editedSponsor === null && sponsorList.length >= sponsorLimit) {
+    $('sponsorMessage').textContent = 'The list holds up to ' + sponsorLimit + ' sponsors.';
     return;
   }
   const file = $('sponsorFile').files[0];
   const index = editedSponsor;
+  const display = $('sponsorDisplay').value;
   let logo = $('removeLogo').checked ? '' : sponsorList[index]?.logo || '';
   const editor = $('manageSponsors');
-  const controls = [...editor.querySelectorAll('button, input')];
+  const controls = [...editor.querySelectorAll('button, input, select')];
   controls.forEach(control => { control.disabled = true; });
   try {
     if (file) {
@@ -314,8 +321,13 @@ $('saveSponsor').onclick = async () => {
         return;
       }
     }
+    if ((display === 'name' && !name) || (display === 'logo' && !logo) || (!name && !logo)) {
+      $('sponsorMessage').textContent = display === 'name' ? 'Enter a business name to show.'
+        : display === 'logo' ? 'Choose a logo to show.' : 'Enter a business name or choose a logo.';
+      return;
+    }
     const next = sponsorList.slice();
-    next[index ?? next.length] = {name, logo};
+    next[index ?? next.length] = {name, logo, display};
     saveSponsorList(next);
   } finally {
     controls.forEach(control => { control.disabled = false; });
@@ -328,7 +340,10 @@ function sponsorPayload() {
   const slides = banner.mode === 'timeout'
     ? [sponsorList[(banner.timeoutIndex || 0) % sponsorList.length]]
     : sponsorList;
-  return {...banner, slides};
+  return {...banner, slides: slides.map(({name, logo, display}) => ({
+    name: display === 'logo' ? '' : name,
+    logo: display === 'name' ? '' : logo
+  }))};
 }
 function renderSponsorControls() {
   const banner = sponsorPayload();

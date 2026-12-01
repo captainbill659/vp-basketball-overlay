@@ -15,6 +15,7 @@
 .sponsorCard.timeout .sponsorLogo{height:42px}
 .sponsorCard.halftime .sponsorLogo{height:90px}
 .sponsorName{overflow-wrap:anywhere}
+.sponsorName[hidden]{display:none}
 .overlayWrap.sponsorActive .spotlight{visibility:hidden}
 </style><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script></head><body><div class="overlayWrap"><div id="sponsorCard" class="sponsorCard" hidden><div id="sponsorLabel" class="sponsorLabel"></div><img id="sponsorLogo" class="sponsorLogo" alt="" hidden><strong id="sponsorName" class="sponsorName"></strong></div><div id="spotlight" class="spotlight" hidden><img id="spotPhoto" class="spotPhoto" alt="" hidden><div id="spotNumber" class="spotNumber"></div><div><div id="spotHeadline" class="spotHeadline" hidden></div><div id="spotName" class="spotName"></div><div id="spotPoints" class="spotPoints"></div><div id="spotTotal" class="spotTotal"></div></div></div><div id="eventBanner" class="eventBanner" hidden></div><div class="scoreboard" role="img" aria-label="Basketball scoreboard"><div class="team home"><div class="teamInfo"><span class="name" id="homeName">SPARTANS</span><span class="fouls" id="homeFouls" hidden></span><span class="bonus" id="homeBonus" hidden>BONUS</span></div><span class="score" id="homeScore">42</span></div><div class="middle"><span id="gameClock" hidden style="font-size:24px;font-weight:900;font-variant-numeric:tabular-nums"></span><span class="period" id="period">Q3</span></div><div class="team away"><span class="score" id="awayScore">38</span><div class="teamInfo"><span class="name" id="awayName">OPPONENT</span><span class="fouls" id="awayFouls" hidden></span><span class="bonus" id="awayBonus" hidden>BONUS</span></div></div></div></div><script>
 // Standalone visual test. URL parameters can set initial display, e.g. ?home=42&away=38&q=3&opponent=ESPERANZA
@@ -51,7 +52,9 @@ function renderSponsor(banner) {
   sponsorCard.className = 'sponsorCard ' + mode;
   document.getElementById('sponsorLabel').textContent = label;
   const sponsor = sponsors[slide % sponsors.length];
-  document.getElementById('sponsorName').textContent = String(sponsor.name || '').slice(0, 60);
+  const name = document.getElementById('sponsorName');
+  name.textContent = String(sponsor.name || '').slice(0, 60);
+  name.hidden = !name.textContent;
   const logo = document.getElementById('sponsorLogo');
   const source = sponsor.logo;
   logo.hidden = !(typeof source === 'string' && /^data:image\/(webp|png);base64,[\w+/]+=*$/.test(source));
