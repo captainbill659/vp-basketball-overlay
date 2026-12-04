@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Villa Park Sponsor Remote</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #07172c; color: #fff; font: 1.1rem system-ui, sans-serif; }
+  main { max-width: 640px; margin: auto; padding: 28px 20px; }
+  a { color: #a9d0ff; }
+  h1 { margin-bottom: 8px; }
+  p { color: #d1deef; }
+  .ads { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 12px; }
+  button { background: #164179; color: white; border: 1px solid #6895cd; border-radius: 12px; min-height: 58px; padding: 12px; font: inherit; font-weight: 700; cursor: pointer; }
+  button:disabled { opacity: .48; cursor: default; }
+  button[aria-pressed="true"] { outline: 2px solid #ffdc70; }
+  .hide { display: block; width: 100%; margin-top: 16px; background: #ffdc70; color: #17253a; }
+  .hide[aria-pressed="true"] { outline: none; }
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="./sponsor-controls.js"></script>
+</head>
+<body>
+<main>
+  <a href="./basketball-home.html">← Basketball Hub</a>
+  <h1>Sponsor Remote</h1>
+  <p id="connection" role="status">Connecting to Firebase…</p>
+  <button id="signIn" type="button" disabled>Sign in with Google</button>
+  <p id="status" role="status">Checking sponsor banner…</p>
+  <div class="ads">
+    <button type="button" data-sponsor-mode="warmups" disabled>Warmup</button>
+    <button type="button" data-sponsor-mode="timeout" disabled>Timeout</button>
+    <button type="button" data-sponsor-mode="halftime" disabled>Halftime</button>
+  </div>
+  <button class="hide" type="button" data-sponsor-mode="game" disabled>Hide Ad</button>
+  <p id="feedback" role="status"></p>
+</main>
+<script>
+const firebaseConfig={apiKey:'AIzaSyCmbcrD-d1zMFjkdWKvpJBxqEDp-3BNjZQ',authDomain:'vp-basketball-live.firebaseapp.com',databaseURL:'https://vp-basketball-live-default-rtdb.firebaseio.com',projectId:'vp-basketball-live',storageBucket:'vp-basketball-live.firebasestorage.app',messagingSenderId:'405301992818',appId:'1:405301992818:web:17f0ee3bb0f90be69c51eb'};
+const buttons = [...document.querySelectorAll('[data-sponsor-mode]')];
+const connection = document.getElementById('connection');
+const status = document.getElementById('status');
+const feedback = document.getElementById('feedback');
+const signIn = document.getElementById('signIn');
+const channel = { connected: false, banner: null };
+let user = null;
+let slides = [];
+let sending = false;
+
+function render() {
+  signIn.hidden = Boolean(user);
+  connection.textContent = !user ? 'Sign in with the Google account you use for the scoring controller.'
+    : !channel.connected ? 'Reconnecting…'
+    : !slides.length ? 'Connected. Open the Scoring Controller to sync the sponsor list.'
+    : 'Connected';
+  for (const button of buttons) {
+    button.disabled = !user || !channel.connected || sending ||
+      (!slides.length && button.dataset.sponsorMode !== 'game');
+  }
+  renderSponsorButtons(buttons, status, channel.banner);
+  if (!channel.connected) status.textContent = 'Live ad status unavailable';
+}
+
+try {
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+  const auth = firebase.auth();
+  watchSponsorChannel(db, channel, render);
+  db.ref('liveScore/sponsorCatalog').on('value', snapshot => {
+    const catalog = snapshot.val();
+    slides = Array.isArray(catalog) ? catalog.filter(Boolean) : [];
+    render();
+  });
+  auth.onAuthStateChanged(account => {
+    user = account;
+    signIn.disabled = false;
+    render();
+  });
+  signIn.addEventListener('click', async () => {
+    feedback.textContent = '';
+    try {
+      await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+    } catch (error) {
+      feedback.textContent = 'Sign-in failed. ' + error.message;
+    }
+  });
+  for (const button of buttons) {
+    button.addEventListener('click', async () => {
+      sending = true;
+      feedback.textContent = '';
+      render();
+      try {
+        const banner = makeSponsorBanner(button.dataset.sponsorMode, slides);
+        await db.ref('liveScore/sponsor').set(banner);
+      } catch (error) {
+        feedback.textContent = 'Could not update the ad. ' + error.message;
+      } finally {
+        sending = false;
+        render();
+      }
+    });
+  }
+} catch (error) {
+  connection.textContent = 'Firebase could not start. ' + error.message;
+}
+</script>
+</body>
+</html>
