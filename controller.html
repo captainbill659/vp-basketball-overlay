@@ -79,7 +79,7 @@ body{padding:7px 10px}header h1{font-size:20px;margin:0}header small{font-size:1
 <label>Recipients (separate with commas) <input id="gameRecipients" value="jashworth@orangeusd.org, bwillis@orangeusd.org, csullivan2@orangeusd.org"></label>
 </div>
 <div class="actions" style="margin-top:12px;justify-content:flex-start">
-<button id="saveReport">Save final report</button>
+<button id="saveReport">Save final report</button><button class="secondary" id="filteredReport">Custom player report</button>
 <button class="secondary" id="printReport">Print / Save PDF</button>
 <button class="secondary" id="csvReport">Download CSV</button>
 <button class="secondary" id="emailReport">Email final stats</button>
@@ -492,6 +492,24 @@ $('historyReports').addEventListener('click',e=>{
  const r=history.find(x=>x.id===b.dataset.reportId);if(r)saveFile(filename(r)+'.html',reportHTML(r),'text/html;charset=utf-8');
 });
 renderHistory();
+$('filteredReport').addEventListener('click',()=>{
+ const panel=document.createElement('div');panel.style.cssText='position:fixed;inset:0;background:#0c172b;z-index:9999;overflow:auto;padding:20px;color:white';
+ panel.innerHTML='<h2>Custom player report</h2><label>Game <select id="customGame"></select></label><p><label>Period <select id="customPeriod"></select></label></p><div><button id="customAll">Select all</button> <button id="customNone">Clear all</button></div><div id="customPlayers"></div><p><button id="customHTML">Download report</button> <button id="customPDF">Print / Save PDF</button> <button id="customCSV">CSV</button> <button id="customEmail">Email stats</button> <button id="customClose">Close</button></p>';
+ document.body.appendChild(panel);const get=id=>panel.querySelector('#'+id);
+ const current=createReport(), games=[current,...history.slice().reverse()];
+ games.forEach((r,i)=>{const o=document.createElement('option');o.value=i;o.textContent=i===0?'Current game':r.game.date+' · '+(r.game.opponent||'Opponent')+' · '+r.home+'-'+r.away;get('customGame').appendChild(o)});
+ const source=()=>games[Number(get('customGame').value)];
+ function populate(){const r=source();get('customPlayers').replaceChildren();get('customPeriod').replaceChildren();for(const q of ['GAME',...(r.format==='halves'?['H1','H2']:['Q1','Q2','Q3','Q4']),...['OT1','OT2'].filter(q=>r.quarterScores[q]&&(r.quarterScores[q].home||r.quarterScores[q].away||r.players.some(p=>p.quarters[q]?.minutesMs>0)))]){const o=document.createElement('option');o.value=q;o.textContent=q==='GAME'?'Full game':q;get('customPeriod').appendChild(o)}r.players.forEach((p,i)=>{const l=document.createElement('label');l.style.cssText='display:block;padding:10px';const c=document.createElement('input');c.type='checkbox';c.checked=true;c.value=i;l.append(c,document.createTextNode(' #'+p.number+' '+p.name));get('customPlayers').appendChild(l)})}
+ const checks=()=>Array.from(get('customPlayers').querySelectorAll('input'));get('customGame').onchange=populate;get('customAll').onclick=()=>checks().forEach(c=>c.checked=true);get('customNone').onclick=()=>checks().forEach(c=>c.checked=false);get('customClose').onclick=()=>panel.remove();
+ function selection(){const r=source(),q=get('customPeriod').value,players=checks().filter(c=>c.checked).map(c=>r.players[Number(c.value)]);if(!players.length){alert('Select at least one player.');return null}return {r,q,players}}
+ function customRows(v){return v.players.map(p=>['#'+p.number+' '+p.name,...statColumns.map(c=>reportValue(v.q==='GAME'?p.total:p.quarters[v.q],c[0]))])}
+ function html(v){return '<!doctype html><html><meta charset="utf-8"><title>Selected player stats</title><style>body{font-family:Arial;margin:20px}table{border-collapse:collapse;width:100%;font-size:10px}td,th{border:1px solid #aaa;padding:4px}th{background:#dce8f7}@media print{@page{size:landscape}}</style><h1>Villa Park — Selected player statistics</h1><p>'+escReport(v.r.game.date)+' · '+escReport(v.r.game.opponent||'Opponent')+' · '+escReport(v.q==='GAME'?'Full game':v.q)+'</p><p>Team game score: '+v.r.home+'–'+v.r.away+'</p><table><thead><tr>'+['Player',...statColumns.map(c=>c[1])].map(x=>'<th>'+escReport(x)+'</th>').join('')+'</tr></thead><tbody>'+customRows(v).map(row=>'<tr>'+row.map(x=>'<td>'+escReport(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></html>'}
+ get('customHTML').onclick=()=>{const v=selection();if(v)saveFile(filename(v.r)+'-selected-'+v.q+'.html',html(v),'text/html;charset=utf-8')};
+ get('customPDF').onclick=()=>{const v=selection();if(!v)return;const w=window.open('','_blank');if(!w){alert('Allow pop-ups or download the report to print.');return}w.document.open();w.document.write(html(v));w.document.close();setTimeout(()=>w.print(),400)};
+ get('customCSV').onclick=()=>{const v=selection();if(!v)return;const rows=[['Date','Opponent','Period','Player',...statColumns.map(c=>c[1])],...customRows(v).map(row=>[v.r.game.date,v.r.game.opponent,v.q,...row])];saveFile(filename(v.r)+'-selected-'+v.q+'.csv',rows.map(row=>row.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8')};
+ get('customEmail').onclick=()=>{const v=selection();if(!v)return;const body=[v.r.game.date+' · '+v.r.game.opponent+' · '+v.q,...customRows(v).map(row=>row[0]+': '+statColumns.map((c,i)=>c[1]+' '+row[i+1]).join(' | '))].join('\n\n');window.location.href='mailto:'+encodeURI((gameMeta.recipients||'').replace(/;\s*/g,','))+'?subject='+encodeURIComponent('Villa Park — Selected player stats')+'&body='+encodeURIComponent(body)};
+ populate();
+});
 
 // Full local-data backup. The backup file stays on the user's device; no cloud upload.
 const BACKUP_VERSION=1;
