@@ -36,33 +36,7 @@ body{padding:7px 10px}header h1{font-size:20px;margin:0}header small{font-size:1
 <div class="statusline" style="margin-top:8px"><span id="prismHeartbeat" role="status">🔴 PRISM — Not responding</span><span id="coachHeartbeat" role="status">🔴 Coach — Not responding</span><span id="coachFeedStatus" class="muted"></span><span id="connection" class="muted" role="status">Connecting to Firebase…</span><button id="signin" class="secondary">Sign in with Google</button><button id="signout" class="secondary hidden">Sign out</button></div>
 <div class="scoregrid"><section class="scorebox"><b>VILLA PARK</b><div id="home" class="score">0</div><div class="teamFouls" id="homeFouls"></div><button data-action="foul">Foul +1</button><div class="muted" style="font-size:12px">Select a player to score</div></section><section class="scorebox"><b>OPPONENT</b><div id="away" class="score">0</div><div class="teamFouls" id="awayFouls"></div><div class="points"><button data-opponent="1">+1</button><button data-opponent="2">+2</button><button data-opponent="3">+3</button><button data-opponent="-1" class="danger">−1</button><button data-opponent-foul>FOUL</button></div></section></div>
 <div class="controls"><label>Quarter <select id="period"><option>Q1</option><option>Q2</option><option>Q3</option><option>Q4</option><option>OT1</option><option>OT2</option></select></label><button class="secondary" id="undo">↶ Undo last action</button><button class="secondary" id="subToggle">Substitutions</button><button class="secondary" id="rosterToggle">Edit roster</button></div>
-<details class="panel" id="sponsorPanel">
-<summary>Sponsors</summary>
-<div class="actions" id="sponsorControls">
-<button type="button" data-sponsor-mode="warmups">Warmups</button>
-<button type="button" data-sponsor-mode="timeout">Timeout</button>
-<button type="button" data-sponsor-mode="halftime">Halftime</button>
-<button type="button" data-sponsor-mode="game">Back to Game</button>
-<span id="sponsorStatus" class="muted" role="status"></span>
-</div>
-<details id="manageSponsors">
-<summary>Manage Sponsors</summary>
-<ul id="sponsorList"></ul>
-<div id="sponsorEditor">
-<label>Business name (optional) <input id="sponsorInput" type="text" maxlength="60" placeholder="Business name"></label>
-<label>Logo (optional) <input id="sponsorFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
-<label>Show on stream <select id="sponsorDisplay">
-<option value="auto">Name and logo when available</option>
-<option value="logo">Logo only</option>
-<option value="name">Name only</option>
-</select></label>
-<label id="removeLogoLabel" hidden><input id="removeLogo" type="checkbox"> Remove current logo</label>
-<button type="button" id="saveSponsor">Add Sponsor</button>
-<button type="button" id="cancelSponsor" hidden>Cancel Edit</button>
-</div>
-<p id="sponsorMessage" class="muted" role="status">Sponsor settings are saved in this browser.</p>
-</details>
-</details>
+
 <section class="panel" id="clockPanel"><h2>Game / warmup / halftime clock</h2><div class="actions"><button id="warmMode">Warmup</button><button id="gameMode">Game</button><button id="halfMode">Halftime</button><label><input type="checkbox" id="showClock" checked> Show clock on overlay</label></div><details id="clockSettings"><summary>Game timing setup (tap to expand)</summary><div class="controls"><label>Game format <select id="gameFormat"><option value="quarters">4 quarters</option><option value="halves">2 halves</option></select></label><label>Minutes per period <input id="periodMinutes" type="number" min="1" max="60" value="8" style="width:75px"></label><label>Overtime minutes <input id="otMinutes" type="number" min="1" max="30" value="4" style="width:75px"></label><button class="secondary" id="applyClock">Apply game timing</button></div></details><div class="topline" style="margin-top:10px"><strong id="clockPeriod">Q1</strong><strong id="clockDisplay" style="font-size:40px;font-variant-numeric:tabular-nums">8:00</strong><span class="pill" id="clockStatus">Paused</span></div><div class="clockControlsLayout"><div class="actions clockMainControls"><button id="clockToggle" type="button">▶ START CLOCK</button><button id="clockMinus5" class="secondary" type="button">−5 sec</button><button id="clockPlus5" class="secondary" type="button">+5 sec</button><button id="clockAdjust" class="secondary">Set time</button><button id="clockNext" class="secondary">Next period</button></div><div class="clockTimeoutControls"><div class="timeoutButtons"><button id="timeout30" class="timeout" type="button">TO-30</button><button id="timeout60" class="timeout" type="button">TO-60</button></div><div id="timeoutCounts" role="status">Villa Park timeouts remaining: 30-sec 2 · 60-sec 3</div></div></div><p class="foot">Clock visibility on PRISM is optional. Only time while running counts toward the five on-court players. Villa Park fouls pause the clock automatically. Pause manually for opponent fouls and other stoppages. Set time to match the gym clock. A reload pauses the clock for safety.</p></section><h2 id="courtTitle">On the court — tap a player</h2><div class="court" id="court"></div>
 <section class="quick"><div id="lastEntry" role="status" aria-live="polite">Last entry: None yet</div><div class="topline"><strong id="selectedLabel">Select a player above</strong><span class="muted" id="selectedStats"></span></div><div class="quickgrid v42grid" style="margin-top:10px"><button data-action="points" data-value="1">+1 Point</button><button data-action="points" data-value="2">+2 Points</button><button data-action="points" data-value="3">+3 Points</button><button id="manualAssist" class="stat">Assist +1</button><button data-action="missFT" class="stat">Miss FT</button><button data-action="miss2" class="stat">Miss 2PT</button><button data-action="miss3" class="stat">Miss 3PT</button><button data-action="rebO" class="stat">Off. Reb +1</button><button data-action="rebD" class="stat">Def. Reb +1</button><button data-action="steal" class="stat">Steal +1</button><button data-action="block" class="stat">Block +1</button><button data-action="turnover" class="stat">Turnover +1</button></div><p class="foot">Made +1 counts as a made free throw; +2/+3 count as made field goals. Use Undo to correct the most recent action.</p></section>
 <section id="assistPanel" class="hidden"><strong id="assistTitle">Who assisted?</strong><div id="assistChoices"></div></section><section id="subsPanel" class="panel hidden"><h2>Substitutions</h2><p class="muted" id="subInstructions" role="status">Tap one or more players ON the court, then tap their BENCH replacements. Tap a highlighted player again to cancel. Five players stay on court.</p><div id="subs" class="subgrid"></div></section>
@@ -195,172 +169,14 @@ function queueSync(){changeVersion++;pending=true;if(currentUser)syncNow()}
 let coachSyncing=false,coachPending=false;
 async function syncCoach(){if(!currentUser||coachSyncing||!coachPending)return;coachSyncing=true;coachPending=false;try{await db.ref('coachFeeds/vB4HOL0Kf5OI7r6pb1noEieM6HwUEIzq').set(coachPayload());$('coachFeedStatus').textContent=''}catch(e){$('coachFeedStatus').textContent='🔴 Coach feed unavailable';}finally{coachSyncing=false;if(coachPending&&navigator.onLine)setTimeout(syncCoach,250)}}
 document.getElementById("manualAssist").onclick=()=>{closeAssist();const panel=document.createElement("dialog");panel.style.cssText="background:#203657;color:white;border:1px solid #8299b6;border-radius:10px;width:min(90vw,560px);padding:16px";const heading=document.createElement("h3");heading.textContent="Who made the assist?";const q=document.createElement("select");q.setAttribute("aria-label","Assist quarter");for(const period of periodOptions().slice(0,periodOptions().indexOf(state.period)+1))q.add(new Option(period,period));q.value=state.period;const choices=document.createElement("div");choices.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0";let bench=false;const toggle=document.createElement("button");function draw(){choices.replaceChildren();const ids=bench?state.roster.filter(p=>!state.court.includes(p.id)).map(p=>p.id):sortedCourt();for(const id of ids){const p=player(id);if(!p)continue;const btn=document.createElement("button");btn.textContent=label(p);btn.style.cssText="min-height:48px;flex:1 1 28%";btn.onclick=()=>{flushClock();state.events.push({team:"home",kind:"assist",playerId:id,value:1,period:q.value,at:Date.now(),eventId:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)});commit();showEntry(label(p)+" — Assist +1");panel.close()};choices.append(btn)}if(!ids.length)choices.textContent="No players available";toggle.textContent=bench?"On-court players":"Bench players"}toggle.onclick=()=>{bench=!bench;draw()};const cancel=document.createElement("button");cancel.textContent="Cancel";cancel.onclick=()=>panel.close();panel.append(heading,q,choices,toggle,cancel);panel.addEventListener("close",()=>panel.remove());draw();document.body.append(panel);panel.showModal()};
-const sponsorButtons = [...$('sponsorControls').querySelectorAll('button')];
-
-const sponsorStorageKey = 'vp-basketball-sponsors-v1';
-const sponsorLimit = 12;
-let sponsorList = [{name: 'StockRoom OC', logo: ''}];
-let editedSponsor = null;
-try {
-  const savedSponsors = JSON.parse(localStorage.getItem(sponsorStorageKey));
-  if (Array.isArray(savedSponsors)) sponsorList = savedSponsors;
-} catch (error) {
-  $('sponsorMessage').textContent = 'Could not load saved sponsors.';
-}
-
-function renderSponsorList() {
-  $('sponsorList').replaceChildren();
-  sponsorList.forEach((sponsor, index) => {
-    const row = document.createElement('li');
-    if (sponsor.logo) {
-      const image = document.createElement('img');
-      image.src = sponsor.logo;
-      image.alt = '';
-      row.append(image);
-    }
-    const name = document.createElement('span');
-    name.textContent = sponsor.name || 'Sponsor logo ' + (index + 1);
-    row.append(name);
-    for (const action of ['Edit', 'Remove']) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = action;
-      button.className = 'secondary';
-      button.setAttribute('aria-label', action + ' ' + name.textContent);
-      button.onclick = () => {
-        if (action === 'Edit') {
-          resetSponsorEditor(index);
-          $('sponsorInput').focus();
-        } else {
-          saveSponsorList(sponsorList.filter((_, position) => position !== index));
-        }
-      };
-      row.append(button);
-    }
-    $('sponsorList').append(row);
-  });
-}
-
-function resetSponsorEditor(index = null) {
-  editedSponsor = index;
-  const sponsor = sponsorList[index];
-  $('sponsorInput').value = sponsor?.name || '';
-  $('sponsorFile').value = '';
-  $('sponsorDisplay').value = sponsor?.display || 'auto';
-  $('removeLogo').checked = false;
-  $('removeLogoLabel').hidden = !sponsor?.logo;
-  $('cancelSponsor').hidden = index === null;
-  $('saveSponsor').textContent = index === null ? 'Add Sponsor' : 'Save Changes';
-}
-
-function saveSponsorList(next) {
-  try {
-    localStorage.setItem(sponsorStorageKey, JSON.stringify(next));
-  } catch (error) {
-    $('sponsorMessage').textContent = 'Could not save sponsors. Your previous list is still active.';
-    return;
-  }
-  sponsorList = next;
-  queueSync();
-  if (!next.length && currentUser) {
-    db.ref('liveScore/sponsor').remove().catch(error => {
-      $('sponsorMessage').textContent = 'Could not hide the banner. ' + error.message;
-    });
-  }
-  renderSponsorList();
-  resetSponsorEditor();
-  $('sponsorMessage').textContent = 'Sponsor list saved.';
-}
-
-async function readSponsorLogo(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    await new Promise((resolve, reject) => {
-      image.onload = resolve;
-      image.onerror = reject;
-      image.src = url;
-    });
-    const canvas = document.createElement('canvas');
-    let scale = Math.min(1, 480 / image.naturalWidth, 240 / image.naturalHeight);
-    for (let attempt = 0; attempt < 8; attempt++) {
-      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-      const logo = canvas.toDataURL('image/webp', 0.85);
-      if (logo.length <= 32000) return logo;
-      scale *= 0.75;
-    }
-    throw new Error('Logo could not be resized.');
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-$('cancelSponsor').onclick = () => resetSponsorEditor();
-$('saveSponsor').onclick = async () => {
-  const name = $('sponsorInput').value.trim();
-  if (editedSponsor === null && sponsorList.length >= sponsorLimit) {
-    $('sponsorMessage').textContent = 'The list holds up to ' + sponsorLimit + ' sponsors.';
-    return;
-  }
-  const file = $('sponsorFile').files[0];
-  const index = editedSponsor;
-  const display = $('sponsorDisplay').value;
-  let logo = $('removeLogo').checked ? '' : sponsorList[index]?.logo || '';
-  const editor = $('manageSponsors');
-  const controls = [...editor.querySelectorAll('button, input, select')];
-  controls.forEach(control => { control.disabled = true; });
-  try {
-    if (file) {
-      try {
-        logo = await readSponsorLogo(file);
-      } catch (error) {
-        $('sponsorMessage').textContent = 'Choose a readable PNG, JPEG, or WebP logo.';
-        return;
-      }
-    }
-    if ((display === 'name' && !name) || (display === 'logo' && !logo) || (!name && !logo)) {
-      $('sponsorMessage').textContent = display === 'name' ? 'Enter a business name to show.'
-        : display === 'logo' ? 'Choose a logo to show.' : 'Enter a business name or choose a logo.';
-      return;
-    }
-    const next = sponsorList.slice();
-    next[index ?? next.length] = {name, logo, display};
-    saveSponsorList(next);
-  } finally {
-    controls.forEach(control => { control.disabled = false; });
-  }
-};
-renderSponsorList();
-const sponsorChannel = {
-  banner: null,
-  connected: false
-};
-function renderSponsorControls() {
-  renderSponsorButtons(sponsorButtons, $('sponsorStatus'), sponsorChannel.banner);
-}
-for (const button of sponsorButtons) {
-  button.addEventListener('click', async () => {
-    try {
-      if (!currentUser || !sponsorChannel.connected) throw Error('Sign in and connect to control ads.');
-      const mode = button.dataset.sponsorMode;
-      const banner = makeSponsorBanner(mode, sponsorSlides(sponsorList));
-      await db.ref('liveScore/sponsor').set(banner);
-    } catch (error) {
-      $('sponsorStatus').textContent = error.message;
-    }
-  });
-}
-let syncedSponsorList;
-async function syncNow(){if(!currentUser||syncing||!pending)return;syncing=true;pending=false;const version=changeVersion;$('connection').textContent='Sending score…';const catalog = sponsorList;
-const payload={spotlight:spotlightPayload(),...publicDetails(),home:total('home'),away:total('away'),period:state.period,opponent:($('gameOpponent').value.trim()||'Opponent').slice(0,24),updatedAt:firebase.database.ServerValue.TIMESTAMP};if (syncedSponsorList !== catalog) payload.sponsorCatalog = sponsorSlides(catalog);
-try{await db.ref('liveScore').update(payload);syncedSponsorList=catalog;if(version===changeVersion)$('connection').textContent='Live • synced to PRISM';coachPending=true;syncCoach();}catch(e){pending=true;$('connection').textContent='Sync failed: '+e.message;}finally{syncing=false;if(pending&&navigator.onLine)setTimeout(syncNow,100)}}
+async function syncNow(){if(!currentUser||syncing||!pending)return;syncing=true;pending=false;const version=changeVersion;$('connection').textContent='Sending score…';
+const payload={spotlight:spotlightPayload(),...publicDetails(),home:total('home'),away:total('away'),period:state.period,opponent:($('gameOpponent').value.trim()||'Opponent').slice(0,24),updatedAt:firebase.database.ServerValue.TIMESTAMP};
+try{await db.ref('liveScore').update(payload);if(version===changeVersion)$('connection').textContent='Live • synced to PRISM';coachPending=true;syncCoach();}catch(e){pending=true;$('connection').textContent='Sync failed: '+e.message;}finally{syncing=false;if(pending&&navigator.onLine)setTimeout(syncNow,100)}}
 function commit(){if(persist())queueSync();render()}
 function addEvent(e){closeAssist();flushClock();const entry={at:Date.now(),period:state.period,eventId:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),...e};state.events.push(entry);if(e.team==='home'&&e.kind==='points')spotlightId=entry.eventId;commit();showEntry(describeEntry(e));if(e.team==='home'&&e.kind==='points'&&e.value>=2)offerAssist(entry);}
 function available(p){return !(state.inactivePlayers||[]).includes(p.id)}
 function render(){
-  renderSponsorControls();
+
  $('availablePlayers').innerHTML=state.roster.map(p=>`<label style="display:inline-block;margin:5px 12px 5px 0"><input type="checkbox" data-available="${escapeHtml(p.id)}" ${available(p)?'checked':''} ${state.court.includes(p.id)?'disabled':''}> ${escapeHtml(label(p))}</label>`).join('');
  renderClock();
  const f=foulData();for(const t of ['home','away']){$(t+'Fouls').textContent='Team fouls: '+f[t+'Fouls']+(f[t+'Bonus']?' · BONUS':'');$(t+'Fouls').classList.toggle('bonus',f[t+'Bonus']);}
@@ -406,7 +222,7 @@ $('subs').addEventListener('click',e=>{
 $('addPlayer').addEventListener('click',()=>{if(state.roster.length>=30){alert('Maximum 30 players');return;}const id='p'+Date.now()+'-'+Math.floor(Math.random()*1000);state.roster.push({id,number:'',name:'Player '+(state.roster.length+1),position:'G'});persist();renderRosterEditor();render()});
 $('saveRoster').addEventListener('click',()=>{for(const p of state.roster){const num=[...document.querySelectorAll('[data-edit-number]')].find(el=>el.dataset.editNumber===p.id);const name=[...document.querySelectorAll('[data-edit-name]')].find(el=>el.dataset.editName===p.id);if(num)p.number=num.value.trim();if(name)p.name=name.value.trim()||'Unnamed player';const pos=[...document.querySelectorAll('[data-edit-position]')].find(el=>el.dataset.editPosition===p.id);if(pos)p.position=pos.value==='F'?'F':'G';}commit();$('rosterPanel').classList.add('hidden');alert('Roster saved on this iPad.');});
 const firebaseConfig={apiKey:'AIzaSyCmbcrD-d1zMFjkdWKvpJBxqEDp-3BNjZQ',authDomain:'vp-basketball-live.firebaseapp.com',databaseURL:'https://vp-basketball-live-default-rtdb.firebaseio.com',projectId:'vp-basketball-live',storageBucket:'vp-basketball-live.firebasestorage.app',messagingSenderId:'405301992818',appId:'1:405301992818:web:17f0ee3bb0f90be69c51eb'};
-try{firebase.initializeApp(firebaseConfig);db=firebase.database();watchSponsorChannel(db, sponsorChannel, renderSponsorControls);auth=firebase.auth();let hb={},offset=0,hbConnected=false;db.ref('.info/serverTimeOffset').on('value',s=>{offset=Number(s.val())||0});db.ref('.info/connected').on('value',s=>{hbConnected=s.val()===true});const hbRef=db.ref('heartbeats');function drawHeartbeats(){for(const [key,id,label] of [['prism','prismHeartbeat','PRISM'],['coach','coachHeartbeat','Coach']]){const age=Date.now()+offset-Number(hb[key]||0);$(id).textContent=label+' — '+(!currentUser||!hbConnected?'🟡 Connection unknown':age<=12000?'🟢 Connected':age<=25000?'🟡 Delayed':'🔴 Not responding')}}setInterval(drawHeartbeats,1000);auth.onAuthStateChanged(user=>{currentUser=user;hbRef.off('value');hb={};if(user)hbRef.on('value',s=>{hb=s.val()||{};drawHeartbeats()},()=>{hb={};drawHeartbeats()});drawHeartbeats();$('signin').classList.toggle('hidden',!!user);$('signout').classList.toggle('hidden',!user);if(user){syncedSponsorList=undefined;$('connection').textContent='Signed in • '+user.email;queueSync()}else $('connection').textContent='Sign in to send live scores';});$('signin').addEventListener('click',async()=>{try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(e){$('connection').textContent='Sign-in failed: '+e.message}});$('signout').addEventListener('click',()=>auth.signOut());window.addEventListener('online',()=>{if(currentUser){pending=true;syncNow()}})}catch(e){$('connection').textContent='Firebase could not start: '+e.message}
+try{firebase.initializeApp(firebaseConfig);db=firebase.database();auth=firebase.auth();let hb={},offset=0,hbConnected=false;db.ref('.info/serverTimeOffset').on('value',s=>{offset=Number(s.val())||0});db.ref('.info/connected').on('value',s=>{hbConnected=s.val()===true});const hbRef=db.ref('heartbeats');function drawHeartbeats(){for(const [key,id,label] of [['prism','prismHeartbeat','PRISM'],['coach','coachHeartbeat','Coach']]){const age=Date.now()+offset-Number(hb[key]||0);$(id).textContent=label+' — '+(!currentUser||!hbConnected?'🟡 Connection unknown':age<=12000?'🟢 Connected':age<=25000?'🟡 Delayed':'🔴 Not responding')}}setInterval(drawHeartbeats,1000);auth.onAuthStateChanged(user=>{currentUser=user;hbRef.off('value');hb={};if(user)hbRef.on('value',s=>{hb=s.val()||{};drawHeartbeats()},()=>{hb={};drawHeartbeats()});drawHeartbeats();$('signin').classList.toggle('hidden',!!user);$('signout').classList.toggle('hidden',!user);if(user){$('connection').textContent='Signed in • '+user.email;queueSync()}else $('connection').textContent='Sign in to send live scores';});$('signin').addEventListener('click',async()=>{try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(e){$('connection').textContent='Sign-in failed: '+e.message}});$('signout').addEventListener('click',()=>auth.signOut());window.addEventListener('online',()=>{if(currentUser){pending=true;syncNow()}})}catch(e){$('connection').textContent='Firebase could not start: '+e.message}
 commit();
 
 // Final-game reporting extension: quarter stats are derived from event period tags.
