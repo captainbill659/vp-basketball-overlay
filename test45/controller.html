@@ -262,7 +262,7 @@ $('statHistory').onclick=()=>{
  }
  }
  for(const f of [filter,quarter,kind])f.onchange=draw;
- d.append(make('h2','Stat history'),filter,quarter,kind,close,list,audit);d.addEventListener('close',()=>d.remove());document.body.append(d);draw();d.showModal();
+ close.autofocus=true;d.append(make('h2','Stat history'),filter,quarter,kind,close,list,audit);d.addEventListener('close',()=>d.remove());document.body.append(d);draw();d.showModal();close.focus({preventScroll:true});
 };
 
 $('undo').addEventListener('click',()=>{if(!state.events.length)return;closeAssist();let undone=state.events.pop();if(undone.linkedBasket&&state.events.at(-1)?.eventId===undone.linkedBasket)undone=state.events.pop();commit();showEntry('UNDONE — '+(undone.team==='away'?'Opponent':(player(undone.playerId)?label(player(undone.playerId)):'Villa Park'))+' · '+(undone.kind==='timeout'?'TO-'+undone.timeoutType:undone.dunk?'DUNK +2':undone.kind==='points'?'+'+undone.value+' points':statNames[undone.kind]||undone.kind))});
