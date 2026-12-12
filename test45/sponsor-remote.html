@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TEST 4.5 — Villa Park Sponsor Remote</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #07172c; color: #fff; font: 1.1rem system-ui, sans-serif; }
+  main { max-width: 640px; margin: auto; padding: 28px 20px; }
+  a { color: #a9d0ff; }
+  h1 { margin-bottom: 8px; }
+  p { color: #d1deef; }
+  .ads { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 12px; }
+  button { background: #164179; color: white; border: 1px solid #6895cd; border-radius: 12px; min-height: 58px; padding: 12px; font: inherit; font-weight: 700; cursor: pointer; }
+  button:disabled { opacity: .48; cursor: default; }
+  button[aria-pressed="true"] { outline: 2px solid #ffdc70; }
+  .hide { display: block; width: 100%; margin-top: 16px; background: #ffdc70; color: #17253a; }
+  .hide[aria-pressed="true"] { outline: none; }
+input,select{max-width:100%;font:inherit}#sponsorEditor label{display:block;margin:10px 0}#sponsorList img{width:80px;height:45px;object-fit:contain}#sponsorList li{margin:10px 0}#sponsorList button{min-height:36px;margin:4px}details{margin:24px 0}</style>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="./sponsor-controls.js"></script>
+</head>
+<body><div style="background:#a32b20;color:white;text-align:center;padding:8px;font-weight:bold">VERSION 4.5 TEST — NOT LIVE GAME</div>
+<main>
+  <a href="./basketball-home.html">← Basketball Hub</a>
+  <h1>Sponsor Management</h1>
+  <p id="connection" role="status">Connecting to Firebase…</p>
+  <button id="signIn" type="button" disabled>Sign in with Google</button>
+  <p id="status" role="status">Checking sponsor banner…</p>
+  <details><summary>Advertisement durations</summary>
+<label>Warmup (minutes) <input id="warmupMinutes" type="number" min="1" max="60" value="15"></label>
+<label>Halftime (minutes) <input id="halftimeMinutes" type="number" min="1" max="60" value="10"></label>
+<label>Timeout (seconds) <input id="timeoutSeconds" type="number" min="1" max="120" value="30"></label>
+</details><div class="ads">
+    <button type="button" data-sponsor-mode="warmups" disabled>Warmup</button>
+    <button type="button" data-sponsor-mode="timeout" disabled>Timeout (custom)</button>
+    <button type="button" data-sponsor-mode="timeout" data-duration="60" disabled>60s Timeout</button>
+    <button type="button" data-sponsor-mode="halftime" disabled>Halftime</button>
+  </div>
+  <button class="hide" type="button" data-sponsor-mode="game" disabled>Hide Ad</button>
+  <p id="feedback" role="status"></p>
+<details id="manageSponsors" open>
+<summary>Manage Sponsors</summary>
+<ul id="sponsorList"></ul>
+<div id="sponsorEditor">
+<label>Business name (optional) <input id="sponsorInput" type="text" maxlength="60" placeholder="Business name"></label>
+<label>Logo (optional) <input id="sponsorFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<label>Show on stream <select id="sponsorDisplay">
+<option value="auto">Name and logo when available</option>
+<option value="logo">Logo only</option>
+<option value="name">Name only</option>
+</select></label>
+<label id="removeLogoLabel" hidden><input id="removeLogo" type="checkbox"> Remove current logo</label>
+<button type="button" id="saveSponsor">Add Sponsor</button>
+<button type="button" id="cancelSponsor" hidden>Cancel Edit</button>
+</div>
+<p id="sponsorMessage" class="muted" role="status">Sponsor settings are saved in this browser.</p>
+</details><button id="importCatalog">Import existing live sponsor list</button><p>Import on the sponsor tablet, or open this page on the scoring iPad to recover its original saved logos.</p></main>
+<script>
+const firebaseConfig={"apiKey":"AIzaSyDXCuXc1vjSrskpHUdeGZaoxSDphy9g5K0","authDomain":"vp-basketball-v45-test.firebaseapp.com","databaseURL":"https://vp-basketball-v45-test-default-rtdb.firebaseio.com","projectId":"vp-basketball-v45-test","storageBucket":"vp-basketball-v45-test.firebasestorage.app","messagingSenderId":"74381660340","appId":"1:74381660340:web:ca9c128a906cfcce8487e1"};
+const buttons = [...document.querySelectorAll('[data-sponsor-mode]')];
+const connection = document.getElementById('connection');
+const status = document.getElementById('status');
+const feedback = document.getElementById('feedback');
+const signIn = document.getElementById('signIn');
+const channel = { connected: false, banner: null };
+let user = null;
+let slides = [];
+let sending = false;
+
+const $=id=>document.getElementById(id);
+for(const id of ['warmupMinutes','halftimeMinutes','timeoutSeconds']){
+  const field=$(id);
+  try{const saved=localStorage.getItem('test45-vp-ad-duration-'+id);if(saved!==null)field.value=saved;}catch(e){}
+  field.addEventListener('change',()=>{try{localStorage.setItem('test45-vp-ad-duration-'+id,field.value)}catch(e){}});
+}
+const sponsorStorageKey = 'test45-vp-basketball-sponsors-v1';
+const sponsorLimit = 12;
+let sponsorList = [{name: 'StockRoom OC', logo: ''}];
+let editedSponsor = null;
+try {
+  const savedSponsors = JSON.parse(localStorage.getItem(sponsorStorageKey));
+  if (Array.isArray(savedSponsors)) sponsorList = savedSponsors;
+} catch (error) {
+  $('sponsorMessage').textContent = 'Could not load saved sponsors.';
+}
+
+function renderSponsorList() {
+  $('sponsorList').replaceChildren();
+  sponsorList.forEach((sponsor, index) => {
+    const row = document.createElement('li');
+    if (sponsor.logo) {
+      const image = document.createElement('img');
+      image.src = sponsor.logo;
+      image.alt = '';
+      row.append(image);
+    }
+    const name = document.createElement('span');
+    name.textContent = sponsor.name || 'Sponsor logo ' + (index + 1);
+    row.append(name);
+    for (const action of ['Edit', 'Remove']) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = action;
+      button.className = 'secondary';
+      button.setAttribute('aria-label', action + ' ' + name.textContent);
+      button.onclick = () => {
+        if (action === 'Edit') {
+          resetSponsorEditor(index);
+          $('sponsorInput').focus();
+        } else {
+          saveSponsorList(sponsorList.filter((_, position) => position !== index));
+        }
+      };
+      row.append(button);
+    }
+    $('sponsorList').append(row);
+  });
+}
+
+function resetSponsorEditor(index = null) {
+  editedSponsor = index;
+  const sponsor = sponsorList[index];
+  $('sponsorInput').value = sponsor?.name || '';
+  $('sponsorFile').value = '';
+  $('sponsorDisplay').value = sponsor?.display || 'auto';
+  $('removeLogo').checked = false;
+  $('removeLogoLabel').hidden = !sponsor?.logo;
+  $('cancelSponsor').hidden = index === null;
+  $('saveSponsor').textContent = index === null ? 'Add Sponsor' : 'Save Changes';
+}
+
+function saveSponsorList(next) {
+  try {
+    localStorage.setItem(sponsorStorageKey, JSON.stringify(next));
+  } catch (error) {
+    $('sponsorMessage').textContent = 'Could not save sponsors. Your previous list is still active.';
+    return;
+  }
+  sponsorList = next;
+  publishCatalog();
+  if (!next.length && user) {
+    firebase.database().ref('liveScore/sponsor').remove().catch(error => {
+      $('sponsorMessage').textContent = 'Could not hide the banner. ' + error.message;
+    });
+  }
+  renderSponsorList();
+  resetSponsorEditor();
+  $('sponsorMessage').textContent = 'Sponsor list saved.';
+}
+
+async function readSponsorLogo(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = reject;
+      image.src = url;
+    });
+    const canvas = document.createElement('canvas');
+    let scale = Math.min(1, 480 / image.naturalWidth, 240 / image.naturalHeight);
+    for (let attempt = 0; attempt < 8; attempt++) {
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      const logo = canvas.toDataURL('image/webp', 0.85);
+      if (logo.length <= 32000) return logo;
+      scale *= 0.75;
+    }
+    throw new Error('Logo could not be resized.');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+$('cancelSponsor').onclick = () => resetSponsorEditor();
+$('saveSponsor').onclick = async () => {
+  const name = $('sponsorInput').value.trim();
+  if (editedSponsor === null && sponsorList.length >= sponsorLimit) {
+    $('sponsorMessage').textContent = 'The list holds up to ' + sponsorLimit + ' sponsors.';
+    return;
+  }
+  const file = $('sponsorFile').files[0];
+  const index = editedSponsor;
+  const display = $('sponsorDisplay').value;
+  let logo = $('removeLogo').checked ? '' : sponsorList[index]?.logo || '';
+  const editor = $('manageSponsors');
+  const controls = [...editor.querySelectorAll('button, input, select')];
+  controls.forEach(control => { control.disabled = true; });
+  try {
+    if (file) {
+      try {
+        logo = await readSponsorLogo(file);
+      } catch (error) {
+        $('sponsorMessage').textContent = 'Choose a readable PNG, JPEG, or WebP logo.';
+        return;
+      }
+    }
+    if ((display === 'name' && !name) || (display === 'logo' && !logo) || (!name && !logo)) {
+      $('sponsorMessage').textContent = display === 'name' ? 'Enter a business name to show.'
+        : display === 'logo' ? 'Choose a logo to show.' : 'Enter a business name or choose a logo.';
+      return;
+    }
+    const next = sponsorList.slice();
+    next[index ?? next.length] = {name, logo, display};
+    saveSponsorList(next);
+  } finally {
+    controls.forEach(control => { control.disabled = false; });
+  }
+};
+renderSponsorList();
+
+async function publishCatalog(){if(!user||!channel.connected){$('sponsorMessage').textContent='Saved locally; sign in and publish to sync.';return}try{await firebase.database().ref('liveScore/sponsorCatalog').set(sponsorSlides(sponsorList));$('sponsorMessage').textContent='Sponsor catalog synced.'}catch(e){$('sponsorMessage').textContent=e.message}}
+$('importCatalog').onclick=()=>{if(!slides.length){feedback.textContent='No existing live catalog found.';return}if(confirm('Replace this device’s sponsor list with the live catalog?'))saveSponsorList(slides.map(x=>({...x,display:'auto'})))};
+const publish=document.createElement('button');publish.textContent='Publish saved sponsor list';publish.onclick=publishCatalog;$('manageSponsors').append(publish);
+function render() {
+  signIn.hidden = Boolean(user);
+  connection.textContent = !user ? 'Sign in with the Google account you use for the scoring controller.'
+    : !channel.connected ? 'Reconnecting…'
+    : !slides.length ? 'Connected. Add or publish sponsors below.'
+    : 'Connected';
+  for (const button of buttons) {
+    button.disabled = !user || !channel.connected || sending ||
+      (!slides.length && button.dataset.sponsorMode !== 'game');
+  }
+  renderSponsorButtons(buttons, status, channel.banner);
+  if (!channel.connected) status.textContent = 'Live ad status unavailable';
+}
+
+try {
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+  const auth = firebase.auth();
+  watchSponsorChannel(db, channel, render);
+  db.ref('liveScore/sponsorCatalog').on('value', snapshot => {
+    const catalog = snapshot.val();
+    slides = Array.isArray(catalog) ? catalog.filter(Boolean) : [];
+    render();
+  });
+  auth.onAuthStateChanged(account => {
+    user = account;
+    signIn.disabled = false;
+    render();
+  });
+  signIn.addEventListener('click', async () => {
+    feedback.textContent = '';
+    try {
+      await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+    } catch (error) {
+      feedback.textContent = 'Sign-in failed. ' + error.message;
+    }
+  });
+  for (const button of buttons) {
+    button.addEventListener('click', async () => {
+      sending = true;
+      feedback.textContent = '';
+      render();
+      try {
+        const mode=button.dataset.sponsorMode;
+        const duration=mode==='timeout' ? Number(button.dataset.duration || $('timeoutSeconds').value) : mode==='warmups' ? Number($('warmupMinutes').value)*60 : mode==='halftime' ? Number($('halftimeMinutes').value)*60 : undefined;
+        const banner = makeSponsorBanner(mode, slides, duration);
+        await db.ref('liveScore/sponsor').set(banner);
+      } catch (error) {
+        feedback.textContent = 'Could not update the ad. ' + error.message;
+      } finally {
+        sending = false;
+        render();
+      }
+    });
+  }
+} catch (error) {
+  connection.textContent = 'Firebase could not start. ' + error.message;
+}
+</script>
+</body>
+</html>
