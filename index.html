@@ -91,7 +91,7 @@ const firebaseConfig = {apiKey:"AIzaSyCmbcrD-d1zMFjkdWKvpJBxqEDp-3BNjZQ",authDom
 try{
  if(params.get('preview')!=='1'){firebase.initializeApp(firebaseConfig);if(params.get('prism')==='1'){let heartbeatConnected=false;const heartbeatDb=firebase.database();function sendHeartbeat(){if(heartbeatConnected)heartbeatDb.ref('heartbeats/prism').set(firebase.database.ServerValue.TIMESTAMP).catch(()=>{});}heartbeatDb.ref('.info/connected').on('value',snap=>{heartbeatConnected=snap.val()===true;if(heartbeatConnected)sendHeartbeat()});setInterval(sendHeartbeat,5000);}
  firebase.database().ref('liveScore').on('value',snap=>{
-  const s=snap.val();if(!s){renderSponsor(null);initialLive=false;return;}renderSponsor(s.sponsor);renderDetails(s);renderSpot(s.spotlight);initialLive=false;
+  const s=snap.val();if(!s){renderSponsor(null);initialLive=false;return;}renderSponsor(s.sponsor && Number(s.sponsor.startedAt||0)>Number(s.clearSponsorAt||0) && !(s.clock?.mode==='game'&&s.clock?.running) ? s.sponsor : null);renderDetails(s);renderSpot(s.spotlight);initialLive=false;
   document.getElementById('homeScore').textContent=Number(s.home)||0;
   document.getElementById('awayScore').textContent=Number(s.away)||0;
   liveClock=s.clock||null;drawClock();document.getElementById('period').textContent=liveClock?.mode&&liveClock.mode!=='game'?liveClock.mode.toUpperCase():String(s.period||'Q1').slice(0,4);
