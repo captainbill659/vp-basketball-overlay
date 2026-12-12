@@ -28,6 +28,7 @@ input,select{max-width:100%;font:inherit}#sponsorEditor label{display:block;marg
   <a href="./basketball-home.html">← Basketball Hub</a>
   <h1>Sponsor Management</h1>
   <p id="connection" role="status">Connecting to Firebase…</p>
+  <button id="reconnect" type="button" disabled>Reconnect</button>
   <button id="signIn" type="button" disabled>Sign in with Google</button>
   <p id="status" role="status">Checking sponsor banner…</p>
   <details><summary>Advertisement durations</summary>
@@ -70,6 +71,7 @@ const channel = { connected: false, banner: null };
 let user = null;
 let slides = [];
 let sending = false;
+let reconnecting = false;
 
 const $=id=>document.getElementById(id);
 for(const id of ['warmupMinutes','halftimeMinutes','timeoutSeconds']){
@@ -219,8 +221,10 @@ $('importCatalog').onclick=()=>{if(!slides.length){feedback.textContent='No exis
 const publish=document.createElement('button');publish.textContent='Publish saved sponsor list';publish.onclick=publishCatalog;$('manageSponsors').append(publish);
 function render() {
   signIn.hidden = Boolean(user);
+  $("reconnect").disabled = !user || sending || reconnecting;
+  connection.style.color = !user ? "" : reconnecting ? "#fbbf24" : channel.connected ? "#86efac" : "#fca5a5";
   connection.textContent = !user ? 'Sign in with the Google account you use for the scoring controller.'
-    : !channel.connected ? 'Reconnecting…'
+    : reconnecting ? 'Reconnecting…' : !channel.connected ? 'Disconnected — automatic retry active'
     : !slides.length ? 'Connected. Add or publish sponsors below.'
     : 'Connected';
   for (const button of buttons) {
@@ -236,6 +240,18 @@ try {
   const db = firebase.database();
   const auth = firebase.auth();
   watchSponsorChannel(db, channel, render);
+  $("reconnect").onclick = () => {
+    if (!user || sending || reconnecting) return;
+    reconnecting = true;
+    channel.connected = false;
+    render();
+    db.goOffline();
+    setTimeout(() => {
+      db.goOnline();
+      reconnecting = false;
+      render();
+    }, 300);
+  };
   db.ref('liveScore/sponsorCatalog').on('value', snapshot => {
     const catalog = snapshot.val();
     slides = Array.isArray(catalog) ? catalog.filter(Boolean) : [];
