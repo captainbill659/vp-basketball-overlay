@@ -30,9 +30,14 @@ input,select{max-width:100%;font:inherit}#sponsorEditor label{display:block;marg
   <p id="connection" role="status">Connecting to Firebase…</p>
   <button id="signIn" type="button" disabled>Sign in with Google</button>
   <p id="status" role="status">Checking sponsor banner…</p>
-  <div class="ads">
+  <details><summary>Advertisement durations</summary>
+<label>Warmup (minutes) <input id="warmupMinutes" type="number" min="1" max="60" value="15"></label>
+<label>Halftime (minutes) <input id="halftimeMinutes" type="number" min="1" max="60" value="10"></label>
+<label>Timeout (seconds) <input id="timeoutSeconds" type="number" min="1" max="120" value="30"></label>
+</details><div class="ads">
     <button type="button" data-sponsor-mode="warmups" disabled>Warmup</button>
-    <button type="button" data-sponsor-mode="timeout" disabled>Timeout</button>
+    <button type="button" data-sponsor-mode="timeout" disabled>Timeout (custom)</button>
+    <button type="button" data-sponsor-mode="timeout" data-duration="60" disabled>60s Timeout</button>
     <button type="button" data-sponsor-mode="halftime" disabled>Halftime</button>
   </div>
   <button class="hide" type="button" data-sponsor-mode="game" disabled>Hide Ad</button>
@@ -67,6 +72,11 @@ let slides = [];
 let sending = false;
 
 const $=id=>document.getElementById(id);
+for(const id of ['warmupMinutes','halftimeMinutes','timeoutSeconds']){
+  const field=$(id);
+  try{const saved=localStorage.getItem('vp-ad-duration-'+id);if(saved!==null)field.value=saved;}catch(e){}
+  field.addEventListener('change',()=>{try{localStorage.setItem('vp-ad-duration-'+id,field.value)}catch(e){}});
+}
 const sponsorStorageKey = 'vp-basketball-sponsors-v1';
 const sponsorLimit = 12;
 let sponsorList = [{name: 'StockRoom OC', logo: ''}];
@@ -250,7 +260,9 @@ try {
       feedback.textContent = '';
       render();
       try {
-        const banner = makeSponsorBanner(button.dataset.sponsorMode, slides);
+        const mode=button.dataset.sponsorMode;
+        const duration=mode==='timeout' ? Number(button.dataset.duration || $('timeoutSeconds').value) : mode==='warmups' ? Number($('warmupMinutes').value)*60 : mode==='halftime' ? Number($('halftimeMinutes').value)*60 : undefined;
+        const banner = makeSponsorBanner(mode, slides, duration);
         await db.ref('liveScore/sponsor').set(banner);
       } catch (error) {
         feedback.textContent = 'Could not update the ad. ' + error.message;
