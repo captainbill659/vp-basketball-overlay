@@ -29,8 +29,14 @@ function watchSponsorChannel(db, channel, render) {
     channel.connected = snapshot.val() === true;
     render();
   });
+  db.ref('liveScore/clearSponsorAt').on('value', snapshot => {
+    channel.clearSponsorAt = snapshot.val();
+    channel.banner = channel.rawBanner && Number(channel.rawBanner.startedAt||0)>Number(channel.clearSponsorAt||0) ? channel.rawBanner : null;
+    render();
+  });
   db.ref('liveScore/sponsor').on('value', snapshot => {
-    channel.banner = snapshot.val();
+    channel.rawBanner = snapshot.val();
+    channel.banner = channel.rawBanner && Number(channel.rawBanner.startedAt||0)>Number(channel.clearSponsorAt||0) ? channel.rawBanner : null;
     render();
   });
 }
