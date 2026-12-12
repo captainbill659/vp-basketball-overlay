@@ -222,7 +222,7 @@ $('statHistory').onclick=()=>{
  for(const {e,i} of entries){
  const row=make('div');row.style.cssText='border-bottom:1px solid #8299b6;padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center';
  const who=e.team==='away'?'Opponent':player(e.playerId)?label(player(e.playerId)):'Villa Park';
- row.append(make('span',e.period+' · '+(Number.isFinite(e.clockMs)?clockFace(e.clockMs,'game'):'Clock not recorded')+' · '+who+' · '+(e.kind==='points'?e.value+' points':statNames[e.kind]||e.kind)));
+ const description=make('span',e.period+' · '+(Number.isFinite(e.clockMs)?clockFace(e.clockMs,'game'):'Clock not recorded')+' · '+who+' · '+(e.kind==='points'?e.value+' points':statNames[e.kind]||e.kind));description.style.cssText='flex:1 1 150px;min-width:0;overflow-wrap:anywhere';row.append(description);const actions=make('div');actions.style.cssText='display:grid;grid-template-columns:repeat(2,76px);gap:6px;margin-left:auto;flex:0 0 auto';row.append(actions);
  const linked=()=>state.events.filter(x=>e.eventId&&x.linkedBasket===e.eventId);
  function apply(next){
  if(state.events[i]!==e){alert('Entry changed; reopen history.');return;}
@@ -235,14 +235,14 @@ $('statHistory').onclick=()=>{
  if(!confirm((next?'Save correction?':'Delete this entry?')+(removed.length?' Linked assist will also be removed.':'')))return;
  flushClock();state.events=result;state.corrections=[...(state.corrections||[]),{at:Date.now(),action:next?'Edited':'Deleted',before:e,after:next,removed}];spotlightId=null;commit();showEntry('Stat history corrected');draw();
  }
- const del=make('button','Delete');del.onclick=()=>apply(null);row.append(del);
+ const del=make('button','Delete');del.onclick=()=>apply(null);del.style.cssText='width:76px;min-height:44px;padding:8px 4px';actions.append(del);
  if(e.kind!=='timeout'&&(e.playerId||e.kind==='points'&&e.value>0)){
  const edit=make('button','Edit');edit.onclick=()=>{
  const p=make('select');if(e.playerId){for(const x of state.roster)p.add(new Option(label(x),x.id));p.value=e.playerId;}
  const v=make('select');if(e.kind==='points'){for(const n of [1,2,3])v.add(new Option(n+' points',String(n)));v.value=String(e.value);}
  const save=make('button','Save');save.onclick=()=>{const next={...e};if(e.playerId)next.playerId=p.value;if(e.kind==='points'){next.value=Number(v.value);if(next.value!==2)delete next.dunk;}apply(next)};
  edit.disabled=true;if(e.playerId)row.append(p);if(e.kind==='points')row.append(v);row.append(save);
- };row.append(edit);}
+ };edit.style.cssText='width:76px;min-height:44px;padding:8px 4px';actions.prepend(edit);}else{const spacer=make('span');actions.prepend(spacer);}
  list.append(row);
  }
  }
