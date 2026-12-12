@@ -216,7 +216,22 @@ $('statHistory').onclick=()=>{
  const audit=make('details');audit.append(make('summary','Correction log')); 
  function draw(){
  list.replaceChildren();audit.replaceChildren(make('summary','Correction log'));
- for(const c of (state.corrections||[]).slice().reverse())audit.append(make('p',new Date(c.at).toLocaleTimeString()+' — '+c.action+' — '+JSON.stringify(c.before)+' → '+JSON.stringify(c.after)));
+ const describeCorrection=e=>{
+ if(!e)return 'Removed';
+ const p=player(e.playerId);
+ const who=e.team==='away'?'Opponent':p?label(p):e.playerId?'Unknown player':'Villa Park';
+ const stat=e.kind==='points'?(e.value===1?'1 point':e.value+' points'):(statNames[e.kind]||e.kind);
+ return who+' — '+stat;
+ };
+ for(const c of (state.corrections||[]).slice().reverse()){
+ const item=make('div');item.style.cssText='padding:10px 0;border-bottom:1px solid #8299b6;overflow-wrap:anywhere';
+ const title=make('strong',c.action==='Deleted'?'Stat deleted':c.before?.playerId!==c.after?.playerId?'Player reassignment':'Stat corrected');
+ const meta=make('div',[c.before?.period||c.after?.period,new Date(c.at).toLocaleTimeString()].filter(Boolean).join(' · '));meta.style.cssText='font-size:0.85em;opacity:0.8;margin:4px 0';
+ item.append(title,meta,make('div','Before: '+describeCorrection(c.before)),make('div','After: '+describeCorrection(c.after)));
+ for(const e of (c.removed||[]))item.append(make('div','Also removed: '+describeCorrection(e)));
+ audit.append(item);
+ }
+ if(!(state.corrections||[]).length)audit.append(make('p','No corrections yet.'));
  const entries=state.events.map((e,i)=>({e,i})).reverse().filter(({e})=>(!filter.value||(filter.value==='away'?e.team==='away':e.playerId===filter.value))&&(!quarter.value||e.period===quarter.value)&&(!kind.value||e.kind===kind.value));
  if(!entries.length)list.append(make('p','No matching entries'));
  for(const {e,i} of entries){
