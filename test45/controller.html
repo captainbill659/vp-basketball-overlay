@@ -1,0 +1,372 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TEST 4.5 — Villa Park — Player Score Controller</title>
+<style>
+:root{font-family:system-ui,-apple-system,sans-serif;color:#f7f9ff;background:#0c172b}*{box-sizing:border-box}body{margin:0 auto;padding:12px;max-width:1200px}header,.topline,.controls,.actions,.statusline{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px}h1{font-size:clamp(20px,3vw,30px);margin:2px 0}h2{font-size:18px;margin:12px 0 8px}.muted,small{color:#afc0d8}.pill{background:#253a5b;border-radius:10px;padding:8px;font-size:13px}button,input,select{font:inherit}button{background:#2864c9;color:white;border:0;border-radius:10px;padding:10px 14px;min-height:44px;font-weight:750;touch-action:manipulation;cursor:pointer}button:disabled{opacity:.38}#clockToggle{min-width:160px;font-size:17px!important;font-weight:900;background:#188451}#clockToggle.running{background:#b43845}#timeoutCounts{font-size:12px;color:#d9e8fa;margin-top:5px}#clockPanel button.timeout{background:#40577d}button.secondary{background:#334765}button.danger{background:#813743}button.stat{background:#254a7a}button.dunk{background:#176b55}button.selected{background:#188cbb;outline:3px solid #f6d36e}button:focus-visible{outline:3px solid #f6d36e}input,select{background:#203657;border:1px solid #607b9c;color:white;border-radius:8px;padding:9px;min-width:0}.scoregrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.scorebox{background:#182944;border:1px solid #3a5479;border-radius:12px;padding:12px;text-align:center}.score{font-size:clamp(45px,8vw,78px);font-weight:900;line-height:1.1}.points{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.points button{font-size:22px;min-height:53px}.court{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.player{background:#182944;border:2px solid #405d83;border-radius:12px;min-height:114px;padding:10px 5px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer}.player.active{border-color:#ffda6b;background:#26476e}.player .jersey{font-size:22px;font-weight:900}.player .pname{font-size:14px;font-weight:700;overflow-wrap:anywhere}.player .details{font-size:12px;color:#c2d4ec}.quick{background:#182944;border:1px solid #405d83;border-radius:12px;padding:12px;margin-top:12px}.quickgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.quickgrid button{font-size:16px}.roster{margin-top:14px}.rostergrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.rosterrow{display:grid;grid-template-columns:60px minmax(0,1fr) 85px;gap:6px;align-items:center}.rosterrow input{width:100%}.rosterrow select{width:100%;padding:8px 4px}.subgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.subgrid button{font-size:14px;text-align:left}.subgrid button.on{background:#1c7559}.subgrid button.swap-picked{background:#9a681a;outline:3px solid #ffda6b}.subgrid button.fouled{opacity:.5}.panel{background:#15243d;border:1px solid #405d83;border-radius:12px;padding:12px;margin-top:12px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:600px}td,th{border-bottom:1px solid #385273;padding:8px;text-align:center}td:first-child,th:first-child{text-align:left}.warning{color:#ffdf89}.error{color:#ff9d9d}.foot{font-size:12px;color:#b6c6dd;margin-top:12px}.hidden{display:none!important}@media(max-width:750px){.court{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.player{padding:5px 2px;min-height:100px}.player .jersey{font-size:19px}.player .pname{font-size:11px}.player .details{font-size:10px}.quickgrid{grid-template-columns:repeat(3,1fr)}.rostergrid{grid-template-columns:1fr}.scorebox{padding:8px}}
+</style>
+<script src="./sponsor-controls.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script><style id="compactScoring">
+/* Landscape-first scoring layout; all critical tap targets remain at least 42px. */
+body{padding:7px 10px}header h1{font-size:20px;margin:0}header small{font-size:10px}
+.scoregrid{margin:5px 0;gap:7px}.scorebox{padding:5px 9px}.scorebox>b{font-size:12px}.score{font-size:clamp(30px,4.5vw,46px);line-height:1}.scorebox>.muted{display:none}
+.points{display:flex;justify-content:center;gap:6px}.points button{min-height:42px;padding:5px 13px;font-size:17px}
+.controls{gap:5px}.controls button{padding:6px 9px;min-height:40px;font-size:12px}.controls select{padding:5px}
+#sponsorPanel > summary{cursor:pointer;font-size:18px;font-weight:700;line-height:24px}
+#sponsorPanel[open] > summary{margin-bottom:8px}
+#manageSponsors{margin-top:10px}#manageSponsors summary{cursor:pointer;min-height:34px}
+#sponsorList{padding:0;list-style:none}#sponsorList li,#sponsorEditor{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+#sponsorList img{width:52px;height:36px;object-fit:contain}#sponsorList span{min-width:140px;overflow-wrap:anywhere}
+#sponsorEditor label{max-width:100%}#sponsorEditor input{max-width:100%}
+#sponsorControls{justify-content:flex-start;gap:8px}#sponsorControls button{min-height:44px}#sponsorControls [aria-pressed="true"]{outline:2px solid #ffd66c;outline-offset:1px}
+#clockPanel{padding:6px 10px;margin-top:6px}#clockPanel h2{font-size:13px;margin:0}#clockPanel .topline{margin-top:3px!important}#clockDisplay{font-size:29px!important}#clockPanel .actions{gap:5px}#clockPanel .actions button{min-height:42px;padding:5px 10px;font-size:13px}#clockPanel .foot{display:none}
+#clockSettings{margin-top:6px}#clockSettings summary{cursor:pointer;color:#b9d6ff;font-size:12px}#clockSettings .controls{margin-top:7px}
+#courtTitle{font-size:14px;margin:6px 0 4px}.court{gap:5px}.player{min-height:64px;padding:4px 3px;gap:1px}.player .jersey{font-size:17px}.player .pname{font-size:12px}.player .details{font-size:10px}
+.quick{padding:7px;margin-top:6px}.quick .topline{font-size:13px}.quickgrid{gap:5px!important;margin-top:5px!important;grid-template-columns:repeat(6,minmax(0,1fr))}.quickgrid button{min-height:44px;padding:6px 3px;font-size:12px}.quick .foot{display:none}
+@media(max-width:700px){.quickgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.court .player .pname{font-size:10px}.score{font-size:34px}}
+#statToast{position:fixed;top:12px;right:12px;z-index:1000;max-width:min(370px,calc(100vw - 24px));padding:12px 16px;border-radius:12px;background:#145b42;border:2px solid #76e4af;color:white;box-shadow:0 5px 24px #0008;font-weight:750;pointer-events:none;opacity:0;transform:translateY(-10px);transition:opacity .18s,transform .18s}#statToast.visible{opacity:1;transform:translateY(0)}#lastEntry{font-size:13px;color:#d9e8fa;margin-top:6px;min-height:18px}
+.quickgrid button[data-action="miss2"]{grid-column-start:1}
+</style><style id="timeoutLayout">
+/* Keep timeouts on the opposite side of the existing clock panel. */
+#clockPanel .clockControlsLayout{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-top:7px;flex-wrap:wrap}
+#clockPanel .clockMainControls{display:flex;justify-content:flex-start;gap:5px;flex:1 1 460px}
+#clockPanel .clockTimeoutControls{margin-left:auto;text-align:right;flex:0 1 255px;min-width:175px}
+#clockPanel .timeoutButtons{display:flex;justify-content:flex-end;gap:6px}
+#clockPanel .timeoutButtons button{min-width:74px}
+#clockPanel #timeoutCounts{font-size:11px;line-height:1.4;margin-top:5px}
+@media(max-width:740px){#clockPanel .clockControlsLayout{gap:8px}#clockPanel .clockMainControls{flex-basis:100%}#clockPanel .clockTimeoutControls{flex-basis:100%;min-width:0}#clockPanel #timeoutCounts{font-size:11px}}
+#assistPanel{margin:6px 0;padding:8px;background:#203657;border-radius:8px}#assistChoices{display:flex;gap:5px;flex-wrap:wrap}#assistChoices button{font-size:12px} .bonus{color:#ffda6b;font-weight:bold}.teamFouls{font-size:12px;margin:4px 0}.points button[data-opponent-foul]{background:#813743}.quickgrid.v42grid{grid-template-columns:repeat(35,minmax(0,1fr))}.v42grid button{grid-column:span 5!important;padding:5px;font-size:clamp(10px,1.5vw,16px);min-height:48px}.v42grid button:nth-child(n+8){grid-column:span 7!important}.v42grid button:nth-child(8),.v42grid button:nth-child(9){background:#35649a}.scorebox .points{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;gap:6px}.scorebox .points button{width:100%;min-width:0;min-height:48px;padding:5px 2px;font-size:18px}.scorebox button[data-action="foul"]{background:#813743}</style></head>
+<body><div style="background:#a32b20;color:white;text-align:center;padding:8px;font-weight:bold">VERSION 4.5 TEST — NOT LIVE GAME</div><header><div><small>VILLA PARK BASKETBALL</small><h1>Player Score Controller</h1></div><span class="pill" id="saved">Loading…</span></header>
+<div class="statusline" style="margin-top:8px"><span id="prismHeartbeat" role="status">🔴 PRISM — Not responding</span><span id="coachHeartbeat" role="status">🔴 Coach — Not responding</span><span id="coachFeedStatus" class="muted"></span><span id="connection" class="muted" role="status">Connecting to Firebase…</span><button id="retrySync" class="secondary">Reconnect</button><button id="signin" class="secondary">Sign in with Google</button><button id="signout" class="secondary hidden">Sign out</button></div>
+<div class="scoregrid"><section class="scorebox"><b>VILLA PARK</b><div id="home" class="score">0</div><div class="teamFouls" id="homeFouls"></div><button data-action="foul">Foul +1</button><div class="muted" style="font-size:12px">Select a player to score</div></section><section class="scorebox"><b>OPPONENT</b><div id="away" class="score">0</div><div class="teamFouls" id="awayFouls"></div><div class="points"><button data-opponent="1">+1</button><button data-opponent="2">+2</button><button data-opponent="3">+3</button><button data-opponent="-1" class="danger">−1</button><button data-opponent-foul>FOUL</button></div></section></div>
+<div class="controls"><label>Quarter <select id="period"><option>Q1</option><option>Q2</option><option>Q3</option><option>Q4</option><option>OT1</option><option>OT2</option></select></label><button class="secondary" id="undo">↶ Undo last action</button><button class="secondary" id="subToggle">Substitutions</button><button class="secondary" id="rosterToggle">Edit roster</button></div>
+
+<section class="panel" id="clockPanel"><h2>Game / warmup / halftime clock</h2><div class="actions"><button id="warmMode">Warmup</button><button id="gameMode">Game</button><button id="halfMode">Halftime</button><label><input type="checkbox" id="showClock" checked> Show clock on overlay</label></div><details id="clockSettings"><summary>Game timing setup (tap to expand)</summary><div class="controls"><label>Game format <select id="gameFormat"><option value="quarters">4 quarters</option><option value="halves">2 halves</option></select></label><label>Minutes per period <input id="periodMinutes" type="number" min="1" max="60" value="8" style="width:75px"></label><label>Overtime minutes <input id="otMinutes" type="number" min="1" max="30" value="4" style="width:75px"></label><button class="secondary" id="applyClock">Apply game timing</button></div></details><div class="topline" style="margin-top:10px"><strong id="clockPeriod">Q1</strong><strong id="clockDisplay" style="font-size:40px;font-variant-numeric:tabular-nums">8:00</strong><span class="pill" id="clockStatus">Paused</span></div><div class="clockControlsLayout"><div class="actions clockMainControls"><button id="clockToggle" type="button">▶ START CLOCK</button><button id="clockMinus5" class="secondary" type="button">−5 sec</button><button id="clockPlus5" class="secondary" type="button">+5 sec</button><button id="clockAdjust" class="secondary">Set time</button><button id="clockNext" class="secondary">Next period</button></div><div class="clockTimeoutControls"><div class="timeoutButtons"><button id="timeout30" class="timeout" type="button">TO-30</button><button id="timeout60" class="timeout" type="button">TO-60</button></div><div id="timeoutCounts" role="status">Villa Park timeouts remaining: 30-sec 2 · 60-sec 3</div></div></div><p class="foot">Clock visibility on PRISM is optional. Only time while running counts toward the five on-court players. Villa Park fouls pause the clock automatically. Pause manually for opponent fouls and other stoppages. Set time to match the gym clock. A reload pauses the clock for safety.</p></section><h2 id="courtTitle">On the court — tap a player</h2><div class="court" id="court"></div>
+<section class="quick"><div id="lastEntry" role="status" aria-live="polite">Last entry: None yet</div><div class="topline"><strong id="selectedLabel">Select a player above</strong><span class="muted" id="selectedStats"></span></div><div class="quickgrid v42grid" style="margin-top:10px"><button data-action="points" data-value="1">+1 Point</button><button data-action="points" data-value="2">+2 Points</button><button data-action="points" data-value="3">+3 Points</button><button id="manualAssist" class="stat">Assist +1</button><button data-action="missFT" class="stat">Miss FT</button><button data-action="miss2" class="stat">Miss 2PT</button><button data-action="miss3" class="stat">Miss 3PT</button><button data-action="rebO" class="stat">Off. Reb +1</button><button data-action="rebD" class="stat">Def. Reb +1</button><button data-action="steal" class="stat">Steal +1</button><button data-action="block" class="stat">Block +1</button><button data-action="turnover" class="stat">Turnover +1</button></div><p class="foot">Made +1 counts as a made free throw; +2/+3 count as made field goals. Use Undo to correct the most recent action.</p></section>
+<section id="assistPanel" class="hidden"><strong id="assistTitle">Who assisted?</strong><div id="assistChoices"></div></section><section id="subsPanel" class="panel hidden"><h2>Substitutions</h2><p class="muted" id="subInstructions" role="status">Tap one or more players ON the court, then tap their BENCH replacements. Tap a highlighted player again to cancel. Five players stay on court.</p><div id="subs" class="subgrid"></div></section>
+<label style="display:block;margin:8px 0"><input type="checkbox" id="spotEnabled" checked> Livestream scoring spotlight</label><section id="rosterPanel" class="panel hidden"><h2>Edit player names, numbers and G/F</h2><p class="muted">Choose G (Guard) or F (Forward) for each player once. On-court boxes automatically show Guards first, then Forwards, in jersey-number order within each group. Roster changes save on this device. Use Add player for additional roster spots.</p><div id="roster" class="rostergrid"></div><div class="actions" style="margin-top:10px"><button id="addPlayer" class="secondary">+ Add player</button><button id="saveRoster">Save roster</button></div></section>
+<section class="panel"><h2>Player statistics</h2><details id="gameDayRoster"><summary>Game Day Roster — select available players</summary><div id="availablePlayers"></div></details><div class="tablewrap"><table><thead><tr><th>Player</th><th>PTS</th><th>DUNK</th><th>FOUL</th><th>OREB</th><th>DREB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>FG</th><th>FG%</th><th>2PT%</th><th>3PT%</th><th>FT%</th><th>MIN</th></tr></thead><tbody id="statsRows"></tbody></table></div></section>
+<section class="panel"><h2>Quarter-by-quarter scores</h2><div class="tablewrap"><table><thead><tr><th>Team</th><th id="pHead1">Q1</th><th id="pHead2">Q2</th><th id="pHead3">Q3</th><th id="pHead4">Q4</th><th>OT</th><th>Total</th></tr></thead><tbody id="periodRows"></tbody></table></div></section>
+<section class="panel" id="reportPanel">
+<h2>Final game report</h2>
+<p class="muted">Enter game details, then save a printable report before starting a new game. Player stats are calculated from events recorded in each quarter.</p>
+<div class="rostergrid">
+<label>Date <input id="gameDate" type="date"></label>
+<label>Opponent <input id="gameOpponent" placeholder="Opponent team"></label>
+<label>Livestream event title <input id="eventTitle" maxlength="80" placeholder="Tournament or gym (optional)"></label><label>Location <input id="gameLocation" placeholder="Gym / location"></label>
+<label>Recipients (separate with commas) <input id="gameRecipients" value="jashworth@orangeusd.org, bwillis@orangeusd.org, csullivan2@orangeusd.org"></label>
+</div>
+<div class="actions" style="margin-top:12px;justify-content:flex-start">
+<button id="saveReport">Save final report</button><button class="secondary" id="filteredReport">Custom player report</button>
+<button class="secondary" id="printReport">Print / Save PDF</button>
+<button class="secondary" id="csvReport">Download CSV</button>
+<button class="secondary" id="emailReport">Email final stats</button>
+</div>
+<p class="foot" id="reportStatus">Reports are saved on this iPad and can be downloaded. Email opens a draft; attach the downloaded PDF manually.</p>
+<h2>Saved game reports</h2><div id="historyReports"></div>
+</section>
+<section class="panel" id="backupPanel"><h2>Backup &amp; Restore</h2><p class="muted">Download a backup of this iPad’s roster, saved reports, current game, and game details. Keep the file in Files or iCloud Drive. Restore only when you intend to replace this iPad’s controller data.</p><div class="actions" style="justify-content:flex-start"><button id="exportBackup" class="secondary">Download full backup</button><button id="importBackup" class="secondary">Restore from backup file</button><input type="file" id="backupFile" accept=".json,application/json" class="hidden"></div><p class="foot" id="backupStatus" role="status">A backup is not automatic. Download one before tournaments or switching iPads.</p></section>
+<div class="controls" style="margin-top:14px"><button class="danger" id="reset">New game / Reset game stats</button><span class="muted">Roster is retained when starting a new game.</span></div>
+<p class="foot">Team scores, period, team fouls, bonus and event title are sent to the public PRISM overlay. Individual statistics are shared with the separate coach dashboard. Keep this tab on one scoring device and confirm the Live status before the game. Do not use private browsing or clear Safari website data.</p>
+<div id="statToast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+const KEY='test45-vp-controller-players-v1', OLD_KEY='test45-vp-controller-v1';
+const PERIODS=['Q1','Q2','Q3','Q4','H1','H2','OT1','OT2'];
+const defaultRoster=()=>Array.from({length:16},(_,i)=>({id:'p'+(i+1),number:'',name:'Player '+(i+1),position:'G'}));
+const blank=()=>({period:'Q1',roster:defaultRoster(),court:['p1','p2','p3','p4','p5'],events:[],clock:{format:'quarters',minutes:8,otMinutes:4,remainingMs:480000,mode:'game',show:true,running:false,startedAt:null,playerMs:{},periodMs:{}}});
+let firebaseConnected=false,sendStarted=0,lastAckMs=null;
+let state=blank(), selected=null, swapOut=[], auth=null, db=null, currentUser=null, syncing=false,pending=false,changeVersion=0;
+try{const old=JSON.parse(localStorage.getItem(KEY));if(old&&Array.isArray(old.events)&&Array.isArray(old.roster))state=old;else{const prev=JSON.parse(localStorage.getItem(OLD_KEY));if(prev&&Array.isArray(prev.events)){state.events=prev.events.map(e=>({team:e.team,kind:'points',value:Number(e.points)||0,period:e.period||'Q1',at:e.at||Date.now(),playerId:null}));state.period=prev.period||'Q1';}}}catch(e){console.warn('Local state load:',e)}
+if(!Array.isArray(state.court))state.court=['p1','p2','p3','p4','p5'];
+const $=id=>document.getElementById(id);
+// Playing time is stored by player and period. Reloading never silently adds elapsed wall time.
+const clockDefaults=()=>({format:'quarters',minutes:8,otMinutes:4,remainingMs:480000,mode:'game',show:true,running:false,startedAt:null,playerMs:{},periodMs:{}});
+state.clock={...clockDefaults(),...(state.clock||{})};state.clock.running=false;state.clock.startedAt=null;
+if(!state.clock.playerMs)state.clock.playerMs={};if(!state.clock.periodMs)state.clock.periodMs={};
+const periodOptions=()=>state.clock.format==='halves'?['H1','H2','OT1','OT2']:['Q1','Q2','Q3','Q4','OT1','OT2'];
+const periodLength=p=>(p.startsWith('OT')?state.clock.otMinutes:state.clock.minutes)*60000;
+const mmss=ms=>{const sec=Math.ceil(Math.max(0,ms)/1000);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')};
+// Timeout allowances: 2 x 30 seconds, 3 x 60 seconds, plus one 60 per overtime reached.
+// Count timeout events, so Undo and saved-game backups work automatically.
+const timeoutUsed=kind=>state.events.filter(e=>e.kind==='timeout'&&e.timeoutType===kind).length;
+const overtimeReached=()=>state.period==='OT2'?2:state.period==='OT1'?1:0;
+const timeoutAvailable=kind=>(kind==='30'?2:3+overtimeReached())-timeoutUsed(kind);
+function renderTimeouts(){
+ const t30=timeoutAvailable('30'),t60=timeoutAvailable('60');
+ $('timeoutCounts').textContent=`Villa Park timeouts remaining: 30-sec ${t30} · 60-sec ${t60} (used: ${timeoutUsed('30')} / ${timeoutUsed('60')})`;
+ $('timeout30').disabled=t30<=0;$('timeout60').disabled=t60<=0;
+}
+const playerTime=(id,period)=>period?(state.clock.periodMs[period]?.[id]||0):(state.clock.playerMs[id]||0);
+function flushClock(){const c=state.clock;if(!c.running)return;const now=Date.now(),elapsed=Math.max(0,Math.min(now-c.startedAt,c.remainingMs));if(elapsed){if(c.mode==='game')for(const id of state.court){c.playerMs[id]=(c.playerMs[id]||0)+elapsed;const q=c.periodMs[state.period]||(c.periodMs[state.period]={});q[id]=(q[id]||0)+elapsed;}c.remainingMs-=elapsed;}c.startedAt=now;if(c.remainingMs<=0){c.remainingMs=0;c.running=false;c.startedAt=null;}}
+const clockFace=(ms,mode)=>{ms=Math.max(0,ms);if(mode==='game'&&ms<=60000){const t=Math.ceil(ms/100);return Math.floor(t/600)+':'+String(Math.floor(t/10)%60).padStart(2,'0')+'.'+t%10;}const n=Math.ceil(ms/1000);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');};
+function renderClock(){const c=state.clock;renderTimeouts();$('clockPeriod').textContent=(!c.mode||c.mode==='game')?state.period:c.mode.toUpperCase();$('clockDisplay').textContent=clockFace(c.remainingMs,c.mode||'game');$('clockStatus').textContent=c.running?'Running':'Paused';const toggle=$('clockToggle');toggle.textContent=c.running?'❚❚ STOP CLOCK':'▶ START CLOCK';toggle.classList.toggle('running',c.running);toggle.disabled=!c.running&&c.remainingMs<=0;$('gameFormat').value=c.format;$('periodMinutes').value=c.minutes;$('otMinutes').value=c.otMinutes;const sel=$('period');sel.innerHTML=periodOptions().map(q=>`<option value="${q}">${q}</option>`).join('');sel.value=state.period;}
+function changePeriod(q){closeAssist();flushClock();state.clock.running=false;state.clock.startedAt=null;state.period=q;state.clock.mode="game";state.clock.remainingMs=periodLength(q);commit();}
+function switchMode(mode){pauseGameClock();state.clock.mode=mode;state.clock.remainingMs=mode==='game'?periodLength(state.period):mode==='warmup'?900000:600000;commit();}
+$('warmMode').onclick=()=>switchMode('warmup');$('halfMode').onclick=()=>switchMode('halftime');$('gameMode').onclick=()=>{if(state.clock.mode==='halftime')changePeriod(state.clock.format==='halves'?'H2':'Q3');else if(state.clock.mode!=='game')switchMode('game')};$('showClock').checked=state.clock.show!==false;$('showClock').onchange=()=>{state.clock.show=$('showClock').checked;commit()};
+function pauseGameClock(){flushClock();state.clock.running=false;state.clock.startedAt=null;}
+$('clockToggle').addEventListener('click',()=>{if(state.clock.running){pauseGameClock();}else if(state.clock.remainingMs>0){state.clock.running=true;state.clock.startedAt=Date.now();if(state.clock.mode==='game')state.clearSponsorAt=state.clock.startedAt;}commit();});
+function adjustClockSeconds(seconds){flushClock();state.clock.remainingMs=Math.max(0,Math.min(state.clock.mode==="game"?periodLength(state.period):3600000,state.clock.remainingMs+seconds*1000));if(state.clock.remainingMs===0){state.clock.running=false;state.clock.startedAt=null;}commit();}
+for(const kind of ['30','60'])$('timeout'+kind).addEventListener('click',()=>{
+ if(timeoutAvailable(kind)<=0){alert('No '+kind+'-second timeouts remaining.');return;}
+ pauseGameClock();
+ addEvent({team:'home',playerId:null,kind:'timeout',timeoutType:kind,value:0});
+ showEntry('Villa Park — '+kind+'-second timeout · Clock paused');
+});
+$('clockMinus5').addEventListener('click',()=>adjustClockSeconds(-5));
+$('clockPlus5').addEventListener('click',()=>adjustClockSeconds(5));
+$('clockAdjust').addEventListener('click',()=>{flushClock();state.clock.running=false;state.clock.startedAt=null;const v=prompt('Set remaining time (M:SS), e.g. 4:30',mmss(state.clock.remainingMs));if(v===null){commit();return;}const m=/^(\d{1,2}):(\d{2})$/.exec(v.trim());if(!m||Number(m[2])>59){alert('Use M:SS, for example 4:30');render();return;}state.clock.remainingMs=(Number(m[1])*60+Number(m[2]))*1000;commit();});
+$('clockNext').addEventListener('click',()=>{const ps=periodOptions(),i=ps.indexOf(state.period);if(i>=ps.length-1){alert('No more periods configured.');return;}if(confirm('Move to '+ps[i+1]+'? The clock will pause and reset for that period.'))changePeriod(ps[i+1]);});
+$('applyClock').addEventListener('click',()=>{const fmt=$('gameFormat').value,mins=Number($('periodMinutes').value),ot=Number($('otMinutes').value);if(!Number.isInteger(mins)||mins<1||mins>60||!Number.isInteger(ot)||ot<1||ot>30){alert('Enter valid period and overtime lengths.');return;}if(state.events.length&&!confirm('Changing game format after recording stats may mix quarters and halves. Continue?'))return;closeAssist();flushClock();state.clock.running=false;state.clock.startedAt=null;state.clock.format=fmt;state.clock.minutes=mins;state.clock.otMinutes=ot;state.period=fmt==='halves'?'H1':'Q1';state.clock.remainingMs=periodLength(state.period);commit();});
+setInterval(()=>{const c=state.clock;if(c.running)$('clockDisplay').textContent=clockFace(c.remainingMs-Math.max(0,Date.now()-c.startedAt),c.mode||'game');},50);
+setInterval(()=>{if(state.clock.running){flushClock();persist();render();if(currentUser&&(!state.clock.running||Math.floor(Date.now()/1000)%15===0))queueSync();}},1000);
+
+const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const player=id=>state.roster.find(p=>p.id===id);
+// Sort only the displayed boxes: keep state.court intact for substitutions and minutes.
+const jerseySortKey=p=>{const n=String(p?.number??'').trim();return /^\d+$/.test(n)?Number(n):Number.POSITIVE_INFINITY};
+function sortedCourt(){return state.court.slice().sort((a,b)=>{const pa=player(a),pb=player(b);const ga=pa?.position==='F'?1:0,gb=pb?.position==='F'?1:0;return ga-gb||jerseySortKey(pa)-jerseySortKey(pb)||String(pa?.number??'').localeCompare(String(pb?.number??''),undefined,{numeric:true})||String(pa?.name??'').localeCompare(String(pb?.name??''))})}
+
+const label=p=>(p.number?'#'+p.number+' ':'')+p.name;
+const statNames={foul:'Foul +1',rebO:'Offensive rebound +1',rebD:'Defensive rebound +1',assist:'Assist +1',steal:'Steal +1',block:'Block +1',turnover:'Turnover +1',miss2:'Missed 2PT',miss3:'Missed 3PT',missFT:'Missed free throw'};
+let toastTimer=null;
+function showEntry(message){
+ $('lastEntry').textContent='Last entry: '+message;
+ const toast=$('statToast');toast.textContent='✓ '+message;toast.classList.add('visible');
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('visible'),2300);
+}
+function describeEntry(e){
+ const who=e.team==='away'?'Opponent':(player(e.playerId)?label(player(e.playerId)):'Villa Park');
+ const action=e.kind==='timeout'?'TO-'+e.timeoutType:e.dunk?'DUNK +2':e.kind==='points'?'+'+e.value+' point'+(e.value===1?'':'s'):(statNames[e.kind]||e.kind);
+ const current=e.kind==='timeout'?'Clock paused':e.team==='away'?(e.kind==='foul'?'Team fouls: '+foulData().awayFouls+' · Clock paused':'Opponent score: '+total('away')):e.kind==='points'?'Player points: '+stats(e.playerId).points+(e.dunk?' · Dunks: '+stats(e.playerId).dunks:''):statNames[e.kind]&&stats(e.playerId)[e.kind]!==undefined?'Total: '+stats(e.playerId)[e.kind]:'';
+ return who+' — '+action+(current?' · '+current:'');
+}
+const stats=id=>{const a={points:0,dunks:0,foul:0,rebO:0,rebD:0,assist:0,steal:0,block:0,turnover:0,fgm:0,fga:0,fg2m:0,fg2a:0,fg3m:0,fg3a:0,ftm:0,fta:0};for(const e of state.events){if(e.playerId!==id)continue;if(e.kind==='points'){if(e.dunk&&Number(e.value)===2)a.dunks++;a.points+=e.value;if(e.value===2||e.value===3){a.fgm++;a.fga++;if(e.value===2){a.fg2m++;a.fg2a++}else{a.fg3m++;a.fg3a++}}if(e.value===1){a.ftm++;a.fta++}}else if(e.kind==='miss2'){a.fga++;a.fg2a++}else if(e.kind==='miss3'){a.fga++;a.fg3a++}else if(e.kind==='missFT'){a.fta++;}else if(Object.hasOwn(a,e.kind))a[e.kind]++;}return a};
+const pct=(m,a)=>a?(100*m/a).toFixed(1)+'%':'—';
+ const total=(team,period)=>state.events.filter(e=>e.kind==='points'&&e.team===team&&(!period||e.period===period)).reduce((s,e)=>s+e.value,0);
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));$('saved').textContent='Saved locally';return true}catch(e){$('saved').textContent='Local save FAILED';return false}}
+function coachPeriodStats(id,period){
+ const a={points:0,dunks:0,foul:0,rebO:0,rebD:0,assist:0,steal:0,block:0,turnover:0,fgm:0,fga:0,fg2m:0,fg2a:0,fg3m:0,fg3a:0,ftm:0,fta:0};
+ for(const e of state.events){if(e.playerId!==id||e.period!==period)continue;
+  if(e.kind==='points'){if(e.dunk&&Number(e.value)===2)a.dunks++;a.points+=Number(e.value)||0;if(e.value===2){a.fgm++;a.fga++;a.fg2m++;a.fg2a++}else if(e.value===3){a.fgm++;a.fga++;a.fg3m++;a.fg3a++}else if(e.value===1){a.ftm++;a.fta++}}
+  else if(e.kind==='miss2'){a.fga++;a.fg2a++}else if(e.kind==='miss3'){a.fga++;a.fg3a++}else if(e.kind==='missFT'){a.fta++}
+  else if(Object.prototype.hasOwnProperty.call(a,e.kind))a[e.kind]++;
+ }return {...a,minutesMs:playerTime(id,period)};
+}
+function foulData(){const q=state.period;const periods=q.startsWith('OT')?(state.clock.format==='halves'?['H2','OT1','OT2']:['Q4','OT1','OT2']).filter(x=>periodOptions().indexOf(x)<=periodOptions().indexOf(q)):[q];const count=t=>state.events.filter(e=>e.kind==='foul'&&e.team===t&&periods.includes(e.period)).length;const homeFouls=count('home'),awayFouls=count('away');return {homeFouls,awayFouls,homeBonus:state.clock.format==='quarters'&&awayFouls>=5,awayBonus:state.clock.format==='quarters'&&homeFouls>=5};}
+function publicDetails(){const c=state.clock;return {clock:{show:c.show!==false,mode:c.mode||'game',remainingMs:c.remainingMs,running:c.running,at:c.startedAt||Date.now()},...foulData(),eventTitle:$('eventTitle').value.trim().slice(0,80)};}
+let pendingAssist=null;
+function closeAssist(){pendingAssist=null;$('assistPanel').classList.add('hidden');}
+function offerAssist(basket){pendingAssist=basket;$('assistTitle').textContent='Assist for '+label(player(basket.playerId))+'?';$('assistChoices').innerHTML=sortedCourt().map(id=>`<button data-assist="${escapeHtml(id)}" ${id===basket.playerId?'disabled':''}>${escapeHtml(label(player(id)))}</button>`).join('')+'<button class="secondary" data-assist="skip">No assist / Skip</button>';$('assistPanel').classList.remove('hidden');}
+$('assistChoices').addEventListener('click',e=>{const b=e.target.closest('[data-assist]');if(!b||!pendingAssist)return;const basket=pendingAssist,id=b.dataset.assist;closeAssist();if(id==='skip'||id===basket.playerId||!state.events.includes(basket))return;const index=state.events.indexOf(basket);state.events.splice(index+1,0,{team:'home',kind:'assist',playerId:id,value:1,period:basket.period,at:Date.now(),linkedBasket:basket.eventId});commit();showEntry(label(player(id))+' — Assist +1');});
+function periodFouls(t,q){return state.events.filter(e=>e.kind==="foul"&&e.team===t&&(!q||e.period===q)).length;}
+function coachPayload(){
+ const periods=periodOptions();
+ return {...publicDetails(),home:total('home'),away:total('away'),period:state.period,format:state.clock.format,periods,quarterScores:Object.fromEntries(periods.map(q=>[q,{home:total("home",q),away:total("away",q),homeFouls:periodFouls("home",q),awayFouls:periodFouls("away",q)}])),
+ opponent:($('gameOpponent')?.value||'Opponent'),onCourt:state.court.slice(),timeouts:{used30:timeoutUsed('30'),used60:timeoutUsed('60'),remaining30:timeoutAvailable('30'),remaining60:timeoutAvailable('60')},
+ players:state.roster.filter(p=>available(p)||playerTime(p.id)>0||state.events.some(e=>e.playerId===p.id)).map(p=>({id:p.id,number:p.number,name:p.name,...stats(p.id),minutesMs:playerTime(p.id),byPeriod:Object.fromEntries(periods.map(q=>[q,coachPeriodStats(p.id,q)]))})),
+ updatedAt:firebase.database.ServerValue.TIMESTAMP};
+}
+let spotlightId=null;
+$('spotEnabled').checked=state.spotEnabled!==false;
+$('spotEnabled').addEventListener('change',()=>{state.spotEnabled=$('spotEnabled').checked;spotlightId=null;commit()});
+function spotlightPayload(){const e=state.events.find(x=>x.eventId===spotlightId);if(state.spotEnabled===false||!e||Date.now()-e.at>=3000)return null;const p=player(e.playerId);if(!p)return null;return {id:e.eventId,at:e.at,name:p.name,number:p.number,points:e.value,kind:e.dunk?'dunk':e.value===3?'three':'regular',total:stats(p.id).points};}
+function validPhoto(v){return typeof v==='string'&&v.length<100000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)}
+function queueSync(){changeVersion++;pending=true;if(currentUser)syncNow()}
+let coachSyncing=false,coachPending=false;
+async function syncCoach(){if(!currentUser||coachSyncing||!coachPending)return;coachSyncing=true;coachPending=false;try{await db.ref('coachFeeds/vB4HOL0Kf5OI7r6pb1noEieM6HwUEIzq').set(coachPayload());$('coachFeedStatus').textContent=''}catch(e){$('coachFeedStatus').textContent='🔴 Coach feed unavailable';}finally{coachSyncing=false;if(coachPending&&navigator.onLine)setTimeout(syncCoach,250)}}
+document.getElementById("manualAssist").onclick=()=>{closeAssist();const panel=document.createElement("dialog");panel.style.cssText="background:#203657;color:white;border:1px solid #8299b6;border-radius:10px;width:min(90vw,560px);padding:16px";const heading=document.createElement("h3");heading.textContent="Who made the assist?";const q=document.createElement("select");q.setAttribute("aria-label","Assist quarter");for(const period of periodOptions().slice(0,periodOptions().indexOf(state.period)+1))q.add(new Option(period,period));q.value=state.period;const choices=document.createElement("div");choices.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0";let bench=false;const toggle=document.createElement("button");function draw(){choices.replaceChildren();const ids=bench?state.roster.filter(p=>!state.court.includes(p.id)).map(p=>p.id):sortedCourt();for(const id of ids){const p=player(id);if(!p)continue;const btn=document.createElement("button");btn.textContent=label(p);btn.style.cssText="min-height:48px;flex:1 1 28%";btn.onclick=()=>{flushClock();state.events.push({team:"home",kind:"assist",playerId:id,value:1,period:q.value,at:Date.now(),eventId:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)});commit();showEntry(label(p)+" — Assist +1");panel.close()};choices.append(btn)}if(!ids.length)choices.textContent="No players available";toggle.textContent=bench?"On-court players":"Bench players"}toggle.onclick=()=>{bench=!bench;draw()};const cancel=document.createElement("button");cancel.textContent="Cancel";cancel.onclick=()=>panel.close();panel.append(heading,q,choices,toggle,cancel);panel.addEventListener("close",()=>panel.remove());draw();document.body.append(panel);panel.showModal()};
+async function syncNow(){if(!currentUser||!firebaseConnected||syncing||!pending)return;syncing=true;sendStarted=Date.now();pending=false;const version=changeVersion;$('connection').textContent='Sending score…';
+const payload={spotlight:spotlightPayload(),...publicDetails(),home:total('home'),away:total('away'),period:state.period,opponent:($('gameOpponent').value.trim()||'Opponent').slice(0,24),updatedAt:firebase.database.ServerValue.TIMESTAMP};
+if(state.clearSponsorAt)payload.clearSponsorAt=state.clearSponsorAt;
+try{await db.ref('liveScore').update(payload);lastAckMs=Date.now()-sendStarted;if(version===changeVersion)$('connection').textContent='Firebase saved • '+lastAckMs+' ms';coachPending=true;syncCoach();}catch(e){pending=true;$('connection').textContent='Sync failed: '+e.message;}finally{syncing=false;sendStarted=0;if(pending&&firebaseConnected)setTimeout(syncNow,500)}}
+function commit(){if(persist())queueSync();render()}
+function addEvent(e){closeAssist();flushClock();const entry={at:Date.now(),period:state.period,eventId:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),...e};state.events.push(entry);if(e.team==='home'&&e.kind==='points')spotlightId=entry.eventId;commit();showEntry(describeEntry(e));if(e.team==='home'&&e.kind==='points'&&e.value>=2)offerAssist(entry);}
+function available(p){return !(state.inactivePlayers||[]).includes(p.id)}
+function render(){
+
+ $('availablePlayers').innerHTML=state.roster.map(p=>`<label style="display:inline-block;margin:5px 12px 5px 0"><input type="checkbox" data-available="${escapeHtml(p.id)}" ${available(p)?'checked':''} ${state.court.includes(p.id)?'disabled':''}> ${escapeHtml(label(p))}</label>`).join('');
+ renderClock();
+ const f=foulData();for(const t of ['home','away']){$(t+'Fouls').textContent='Team fouls: '+f[t+'Fouls']+(f[t+'Bonus']?' · BONUS':'');$(t+'Fouls').classList.toggle('bonus',f[t+'Bonus']);}
+ $('home').textContent=total('home');$('away').textContent=total('away');$('period').value=state.period;$('undo').disabled=!state.events.length;
+ $('court').innerHTML=sortedCourt().map(id=>{const p=player(id);if(!p)return '';const s=stats(id);return `<button class="player ${id===selected?'active':''}" data-select="${escapeHtml(id)}"><span class="jersey">${escapeHtml(p.position==='F'?'F':'G')} · ${escapeHtml(p.number?'#'+p.number:'—')}</span><span class="pname">${escapeHtml(p.name)}</span><span class="details">${s.points} PTS · ${s.foul} F</span></button>`}).join('');
+ const p=player(selected);$('selectedLabel').textContent=p?'Selected: '+label(p):'Select a player above';$('selectedStats').textContent=p?stats(p.id).points+' points · '+stats(p.id).foul+' fouls':'';
+ document.querySelectorAll('[data-action]').forEach(b=>b.disabled=!p||(stats(p.id).foul>=5));
+ $('subInstructions').textContent=swapOut.length?`${swapOut.length} selected OUT: ${swapOut.map(id=>label(player(id))).join(', ')} — tap bench replacements. Tap highlighted players to cancel.`:'Tap one or more players ON the court, then tap their BENCH replacements. Tap a highlighted player again to cancel. Five players stay on court.';
+ $('subs').innerHTML=state.roster.filter(available).map(p=>{const on=state.court.includes(p.id),f=stats(p.id).foul>=5,picked=swapOut.includes(p.id);return `<button class="${on?'on ':''}${f&&!on?'fouled ':''}${picked?'swap-picked':''}" data-sub="${escapeHtml(p.id)}" aria-pressed="${picked}" ${f&&!on?'disabled':''}>${picked?'⇢ OUT · ':on?'✓ On court · ':'Bench · '}${escapeHtml(label(p))}${f?' · 5 fouls':''}</button>`}).join('');
+ $('statsRows').innerHTML=state.roster.filter(available).map(p=>{const s=stats(p.id);return `<tr><td>${escapeHtml(label(p))}${state.court.includes(p.id)?' ●':''}</td><td>${s.points}</td><td>${s.dunks}</td><td class="${s.foul>=4?'warning':''}">${s.foul}</td><td>${s.rebO}</td><td>${s.rebD}</td><td>${s.assist}</td><td>${s.steal}</td><td>${s.block}</td><td>${s.turnover}</td><td>${s.fgm}/${s.fga}</td><td>${pct(s.fgm,s.fga)}</td><td>${pct(s.fg2m,s.fg2a)}</td><td>${pct(s.fg3m,s.fg3a)}</td><td>${pct(s.ftm,s.fta)}</td><td>${mmss(playerTime(p.id))}</td></tr>`}).join('');
+ const headings=state.clock.format==='halves'?['H1','H2','','']:['Q1','Q2','Q3','Q4'];headings.forEach((q,i)=>$('pHead'+(i+1)).textContent=q);$('periodRows').innerHTML=['home','away','homeFouls','awayFouls'].map(t=>{const n=q=>t.endsWith('Fouls')?periodFouls(t.replace('Fouls',''),q):total(t,q);return `<tr><td>${({home:'Villa Park',away:'Opponent',homeFouls:'VP fouls',awayFouls:'Opp fouls'})[t]}</td>${headings.map(q=>`<td>${q?n(q):'—'}</td>`).join('')}<td>${n('OT1')+n('OT2')}</td><td><b>${n()}</b></td></tr>`}).join('');
+}
+$('availablePlayers').addEventListener('change',e=>{const el=e.target;if(!el.matches('[data-available]'))return;const id=el.dataset.available;if(state.court.includes(id))return;const ids=new Set(state.inactivePlayers||[]);if(el.checked)ids.delete(id);else ids.add(id);state.inactivePlayers=[...ids];commit()});
+function renderRosterEditor(){$('roster').innerHTML=state.roster.map((p,i)=>`<div class="rosterrow"><input aria-label="Jersey number ${i+1}" maxlength="3" placeholder="#" data-edit-number="${escapeHtml(p.id)}" value="${escapeHtml(p.number)}"><input aria-label="Player name ${i+1}" maxlength="40" data-edit-name="${escapeHtml(p.id)}" value="${escapeHtml(p.name)}"><select aria-label="Position ${i+1}" data-edit-position="${escapeHtml(p.id)}"><option value="G" ${p.position!=='F'?'selected':''}>G · Guard</option><option value="F" ${p.position==='F'?'selected':''}>F · Forward</option></select><div style="grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${validPhoto(p.photo)?`<img src="${p.photo}" style="width:48px;height:48px;object-fit:contain" alt="Player photo">`:'No photo'}<label> Add / replace photo <input type="file" accept="image/*" data-photo="${escapeHtml(p.id)}"></label><button type="button" class="secondary" data-remove-photo="${escapeHtml(p.id)}">Remove photo</button></div></div>`).join('')}
+function updatePhotoRow(el,p){const row=el.closest('.rosterrow');const img=row.querySelector('img');if(img)img.remove();if(validPhoto(p.photo)){const pic=document.createElement('img');pic.src=p.photo;pic.alt='Player photo';pic.style.cssText='width:48px;height:48px;object-fit:contain';el.parentElement.prepend(pic);}}
+$('roster').addEventListener('change',async e=>{const el=e.target;if(!el.matches('[data-photo]')||!el.files[0])return;const p=player(el.dataset.photo);if(!p)return;const url=URL.createObjectURL(el.files[0]);try{const im=new Image();im.src=url;await im.decode();const c=document.createElement('canvas');c.width=c.height=192;const scale=Math.min(192/im.width,192/im.height);const w=im.width*scale,h=im.height*scale;c.getContext('2d').drawImage(im,(192-w)/2,(192-h)/2,w,h);const photo=c.toDataURL('image/webp',.8);if(!validPhoto(photo))throw Error('Photo too large or unsupported');const old=p.photo;p.photo=photo;if(!persist()){p.photo=old;throw Error('Storage full');}updatePhotoRow(el,p);showEntry('Photo saved');}catch(err){alert('Photo not saved: '+err.message)}finally{URL.revokeObjectURL(url);el.value=''}});
+$('roster').addEventListener('click',e=>{const b=e.target.closest('[data-remove-photo]');if(!b)return;const p=player(b.dataset.removePhoto);if(!p)return;const old=p.photo;delete p.photo;if(!persist()){p.photo=old;alert('Photo removal could not be saved');return;}b.closest('.rosterrow').querySelector('img')?.remove();showEntry('Photo removed');});
+$('court').addEventListener('click',e=>{const b=e.target.closest('[data-select]');if(b){selected=b.dataset.select;render()}});
+document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>{if(!selected||!state.court.includes(selected))return;const s=stats(selected);if(s.foul>=5){alert('This player has five fouls.');return;}const kind=b.dataset.action;if(kind==='foul')pauseGameClock();addEvent({team:'home',playerId:selected,kind,value:kind==='points'?Number(b.dataset.value):1,...(b.dataset.dunk==='true'?{dunk:true}:{})});if(kind==='foul'&&stats(selected).foul===5)alert('Fifth foul recorded. Substitute this player before continuing.')}));
+document.querySelectorAll('[data-opponent]').forEach(b=>b.addEventListener('click',()=>{const value=Number(b.dataset.opponent);if(value<0&&(total('away')<1||total('away',state.period)<1))return;addEvent({team:'away',playerId:null,kind:'points',value})}));
+document.querySelector('[data-opponent-foul]').addEventListener('click',()=>{pauseGameClock();addEvent({team:'away',playerId:null,kind:'foul',value:1});});
+$('period').addEventListener('change',e=>{if(e.target.value!==state.period)changePeriod(e.target.value)});
+$('undo').addEventListener('click',()=>{if(!state.events.length)return;closeAssist();let undone=state.events.pop();if(undone.linkedBasket&&state.events.at(-1)?.eventId===undone.linkedBasket)undone=state.events.pop();commit();showEntry('UNDONE — '+(undone.team==='away'?'Opponent':(player(undone.playerId)?label(player(undone.playerId)):'Villa Park'))+' · '+(undone.kind==='timeout'?'TO-'+undone.timeoutType:undone.dunk?'DUNK +2':undone.kind==='points'?'+'+undone.value+' points':statNames[undone.kind]||undone.kind))});
+$('reset').addEventListener('click',()=>{if(confirm('Start a new game? Save your final report first! This deletes current game scores and statistics on this iPad; roster and saved reports are retained.')){closeAssist();state.events=[];state.inactivePlayers=[];spotlightId=null;state.clock={...clockDefaults(),format:state.clock.format,minutes:state.clock.minutes,otMinutes:state.clock.otMinutes};state.period=state.clock.format==='halves'?'H1':'Q1';state.clock.remainingMs=periodLength(state.period);selected=null;swapOut=[];gameMeta.opponent='';gameMeta.eventTitle='';$('gameOpponent').value='';$('eventTitle').value='';try{localStorage.setItem(META_KEY,JSON.stringify(gameMeta))}catch(e){$('reportStatus').textContent='Could not save game details: '+e.message}commit()}});
+$('subToggle').addEventListener('click',()=>{swapOut=[];$('subsPanel').classList.toggle('hidden');render()});
+$('rosterToggle').addEventListener('click',()=>{$('rosterPanel').classList.toggle('hidden');renderRosterEditor()});
+$('subs').addEventListener('click',e=>{
+ const b=e.target.closest('[data-sub]');if(!b)return;
+ const id=b.dataset.sub,on=state.court.includes(id);
+ if(on){if(swapOut.includes(id))swapOut=swapOut.filter(x=>x!==id);else swapOut.push(id);render();return;}
+ if(!swapOut.length){showEntry('Choose a player ON the court first');return;}
+ if(!player(id)||stats(id).foul>=5){showEntry('Cannot substitute in this player');return;}
+ const outId=swapOut[0],index=state.court.indexOf(outId);
+ if(index<0){swapOut=[];render();return;}
+ flushClock();
+ const outgoing=player(outId),incoming=player(id);
+ state.court[index]=id;
+ if(selected===outId)selected=id;
+ swapOut.shift();
+ commit();
+ showEntry('SUBSTITUTION — '+label(outgoing)+' OUT · '+label(incoming)+' IN');
+});
+$('addPlayer').addEventListener('click',()=>{if(state.roster.length>=30){alert('Maximum 30 players');return;}const id='p'+Date.now()+'-'+Math.floor(Math.random()*1000);state.roster.push({id,number:'',name:'Player '+(state.roster.length+1),position:'G'});persist();renderRosterEditor();render()});
+$('saveRoster').addEventListener('click',()=>{for(const p of state.roster){const num=[...document.querySelectorAll('[data-edit-number]')].find(el=>el.dataset.editNumber===p.id);const name=[...document.querySelectorAll('[data-edit-name]')].find(el=>el.dataset.editName===p.id);if(num)p.number=num.value.trim();if(name)p.name=name.value.trim()||'Unnamed player';const pos=[...document.querySelectorAll('[data-edit-position]')].find(el=>el.dataset.editPosition===p.id);if(pos)p.position=pos.value==='F'?'F':'G';}commit();$('rosterPanel').classList.add('hidden');alert('Roster saved on this iPad.');});
+const firebaseConfig={"apiKey":"AIzaSyDXCuXc1vjSrskpHUdeGZaoxSDphy9g5K0","authDomain":"vp-basketball-v45-test.firebaseapp.com","databaseURL":"https://vp-basketball-v45-test-default-rtdb.firebaseio.com","projectId":"vp-basketball-v45-test","storageBucket":"vp-basketball-v45-test.firebasestorage.app","messagingSenderId":"74381660340","appId":"1:74381660340:web:ca9c128a906cfcce8487e1"};
+try{firebase.initializeApp(firebaseConfig);db=firebase.database();auth=firebase.auth();let hb={},offset=0,hbConnected=false;db.ref('.info/serverTimeOffset').on('value',s=>{offset=Number(s.val())||0});db.ref('.info/connected').on('value',s=>{hbConnected=s.val()===true;firebaseConnected=hbConnected;if(hbConnected&&currentUser){pending=true;syncNow()}else if(!hbConnected&&currentUser)$('connection').textContent='Offline • stats saved locally'});const hbRef=db.ref('heartbeats');function drawHeartbeats(){for(const [key,id,label] of [['prism','prismHeartbeat','PRISM'],['coach','coachHeartbeat','Coach']]){const age=Date.now()+offset-Number(hb[key]||0);$(id).textContent=label+' — '+(!currentUser||!hbConnected?'🟡 Connection unknown':age<=12000?'🟢 Connected':age<=25000?'🟡 Delayed':'🔴 Not responding')}}setInterval(()=>{drawHeartbeats();if(currentUser&&firebaseConnected&&syncing&&sendStarted&&Date.now()-sendStarted>3000)$('connection').textContent='Waiting for Firebase • '+Math.floor((Date.now()-sendStarted)/1000)+'s';},1000);auth.onAuthStateChanged(user=>{currentUser=user;hbRef.off('value');hb={};if(user)hbRef.on('value',s=>{hb=s.val()||{};drawHeartbeats()},()=>{hb={};drawHeartbeats()});drawHeartbeats();$('signin').classList.toggle('hidden',!!user);$('signout').classList.toggle('hidden',!user);if(user){$('connection').textContent='Signed in • '+user.email;queueSync()}else $('connection').textContent='Sign in to send live scores';});$('signin').addEventListener('click',async()=>{try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(e){$('connection').textContent='Sign-in failed: '+e.message}});$('signout').addEventListener('click',()=>auth.signOut());$('retrySync').onclick=()=>{if(!currentUser)return;pending=true;db.goOffline();setTimeout(()=>db.goOnline(),500)};window.addEventListener('online',()=>{if(currentUser){pending=true;syncNow()}})}catch(e){$('connection').textContent='Firebase could not start: '+e.message}
+commit();
+
+// Final-game reporting extension: quarter stats are derived from event period tags.
+const REPORTS_KEY='test45-vp-final-reports-v1', META_KEY='test45-vp-game-meta-v1';
+const defaultMeta=()=>({date:new Date().toLocaleDateString('en-CA'),opponent:'',eventTitle:'',location:'',recipients:'jashworth@orangeusd.org, bwillis@orangeusd.org, csullivan2@orangeusd.org'});
+let gameMeta=defaultMeta(), history=[];
+try{gameMeta={...gameMeta,...JSON.parse(localStorage.getItem(META_KEY)||'{}')};history=JSON.parse(localStorage.getItem(REPORTS_KEY)||'[]');if(!Array.isArray(history))history=[]}catch(e){history=[]}
+for(const [field,key] of [['gameDate','date'],['gameOpponent','opponent'],['eventTitle','eventTitle'],['gameLocation','location'],['gameRecipients','recipients']]){
+  $(field).value=gameMeta[key]||'';
+  $(field).addEventListener('change',()=>{gameMeta[key]=$(field).value;try{localStorage.setItem(META_KEY,JSON.stringify(gameMeta))}catch(e){$('reportStatus').textContent='Could not save game details: '+e.message};if(key==='opponent'||key==='eventTitle')queueSync()});
+}
+function playerStatsFor(id,period){
+ const a={points:0,dunks:0,foul:0,rebO:0,rebD:0,assist:0,steal:0,block:0,turnover:0,fgm:0,fga:0,fg2m:0,fg2a:0,fg3m:0,fg3a:0,ftm:0,fta:0};
+ for(const e of state.events){
+  if(e.playerId!==id||(period&&e.period!==period))continue;
+  if(e.kind==='points'){
+   if(e.dunk&&Number(e.value)===2)a.dunks++;
+   a.points+=Number(e.value)||0;
+   if(e.value===2){a.fgm++;a.fga++;a.fg2m++;a.fg2a++}
+   if(e.value===3){a.fgm++;a.fga++;a.fg3m++;a.fg3a++}
+   if(e.value===1){a.ftm++;a.fta++}
+  }else if(e.kind==='miss2'){a.fga++;a.fg2a++}
+  else if(e.kind==='miss3'){a.fga++;a.fg3a++}
+  else if(e.kind==='missFT'){a.fta++}
+  else if(Object.prototype.hasOwnProperty.call(a,e.kind))a[e.kind]++;
+ }
+ return a;
+}
+
+const reportPeriods=['Q1','Q2','Q3','Q4','H1','H2','OT1','OT2'];
+function createReport(){
+ flushClock();
+ const players=state.roster.filter(p=>playerTime(p.id)>0||state.events.some(e=>e.playerId===p.id)).map(p=>({id:p.id,number:p.number,name:p.name,quarters:Object.fromEntries(reportPeriods.map(q=>[q,{...playerStatsFor(p.id,q),minutesMs:playerTime(p.id,q)}])),total:{...playerStatsFor(p.id),minutesMs:playerTime(p.id)}}));
+ return {format:state.clock.format,id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),savedAt:new Date().toISOString(),game:{...gameMeta},home:total('home'),away:total('away'),quarterScores:Object.fromEntries(reportPeriods.map(q=>[q,{home:total('home',q),away:total('away',q),homeFouls:state.events.filter(e=>e.period===q&&e.team==='home'&&e.kind==='foul').length,awayFouls:state.events.filter(e=>e.period===q&&e.team==='away'&&e.kind==='foul').length}])),timeouts:{used30:timeoutUsed('30'),used60:timeoutUsed('60'),remaining30:timeoutAvailable('30'),remaining60:timeoutAvailable('60')},players};
+}
+const statColumns=[['points','PTS'],['dunks','DUNK'],['rebO','OREB'],['rebD','DREB'],['assist','AST'],['steal','STL'],['block','BLK'],['turnover','TO'],['foul','FOUL'],['ftm','FTM'],['fta','FTA'],['fgm','FGM'],['fga','FGA'],['fg2m','2PM'],['fg2a','2PA'],['fg3m','3PM'],['fg3a','3PA'],['fgPct','FG%'],['fg2Pct','2PT%'],['fg3Pct','3PT%'],['ftPct','FT%'],['minutesMs','MIN']];
+const reportValue=(a,key)=>key==='minutesMs'?mmss(a.minutesMs||0):key==='fgPct'?pct(a.fgm,a.fga):key==='fg2Pct'?pct(a.fg2m,a.fg2a):key==='fg3Pct'?pct(a.fg3m,a.fg3a):key==='ftPct'?pct(a.ftm,a.fta):(a[key]??0);
+const escReport=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function reportHTML(r){
+ const table=(title,period)=>`<h2>${escReport(title)}</h2><table><thead><tr><th>Player</th>${statColumns.map(c=>'<th>'+c[1]+'</th>').join('')}</tr></thead><tbody>${r.players.map(p=>{const a=period?p.quarters[period]:p.total;return `<tr><td>#${escReport(p.number)} ${escReport(p.name)}</td>${statColumns.map(c=>'<td>'+reportValue(a,c[0])+'</td>').join('')}</tr>`}).join('')}</tbody></table>`;
+ const base=r.format==='halves'?['H1','H2']:['Q1','Q2','Q3','Q4'];const qs=reportPeriods.filter(q=>base.includes(q)||((q.startsWith('OT'))&&(r.quarterScores[q].home||r.quarterScores[q].away||r.players.some(p=>p.quarters[q].minutesMs>0))));
+ return `<!doctype html><html><head><meta charset="utf-8"><title>Villa Park Final Stats</title><style>body{font-family:Arial,sans-serif;color:#14243b;margin:24px}h1{color:#173d78}h2{margin-top:24px;font-size:18px}table{border-collapse:collapse;width:100%;font-size:9px;margin:8px 0 20px}th,td{border:1px solid #aeb9c9;padding:3px;text-align:right}th:first-child,td:first-child{text-align:left}th{background:#dce8f7}tbody tr:nth-child(even){background:#e9e9e9}table{print-color-adjust:exact;-webkit-print-color-adjust:exact}@media print{@page{size:landscape;margin:8mm}body{margin:0}h2{break-after:avoid}table{break-inside:avoid}}</style></head><body><h1>Villa Park Basketball — Final Game Report</h1><p><b>Date:</b> ${escReport(r.game.date)} &nbsp; <b>Opponent:</b> ${escReport(r.game.opponent||'Not entered')} &nbsp; <b>Location:</b> ${escReport(r.game.location||'Not entered')}</p><h2>Final: Villa Park ${r.home} — ${r.away} ${escReport(r.game.opponent||'Opponent')}</h2><p><b>Villa Park timeouts:</b> 30-second used ${r.timeouts?.used30??0}, remaining ${r.timeouts?.remaining30??2}; 60-second used ${r.timeouts?.used60??0}, remaining ${r.timeouts?.remaining60??3}.</p><h2>Quarter scores</h2><table><thead><tr><th>Team</th>${qs.map(q=>'<th>'+q+'</th>').join('')}<th>Total</th></tr></thead><tbody>${[['Villa Park','home'],[r.game.opponent||'Opponent','away'],['Villa Park fouls','homeFouls'],['Opponent fouls','awayFouls']].map(([name,key])=>'<tr><td>'+escReport(name)+'</td>'+qs.map(q=>'<td>'+(r.quarterScores[q][key]??'—')+'</td>').join('')+'<td>'+(key.endsWith('Fouls')?(qs.every(q=>r.quarterScores[q][key]!=null)?qs.reduce((n,q)=>n+r.quarterScores[q][key],0):'—'):r[key])+'</td></tr>').join('')}</tbody></table>${table('Full-game player statistics',null)}${qs.map(q=>table(q+' player statistics',q)).join('')}<p>Report saved ${escReport(new Date(r.savedAt).toLocaleString())}. Shooting totals: FGM/FGA are made/attempted 2- and 3-point field goals; FTM counts made free throws. Missed free throws are tracked using the Miss FT button. Shooting percentages show a dash when no attempts were recorded. Quarter stats reflect the quarter selected when each event was recorded.</p></body></html>`;
+}
+function saveFile(filename,content,type){
+ const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+const filename=r=>'VP-'+(r.game.date||'game')+'-'+(r.game.opponent||'opponent').replace(/[^a-z0-9_-]+/gi,'-');
+function renderHistory(){
+ $('historyReports').innerHTML=history.length?history.slice().reverse().map(r=>`<div class="topline" style="padding:8px 0;border-bottom:1px solid #385273"><span>${escReport(r.game.date)} · ${escReport(r.game.opponent||'Opponent')} · ${r.home}-${r.away}</span><button class="secondary" data-report-id="${escReport(r.id)}">Download report</button></div>`).join(''):'<p class="muted">No reports saved yet.</p>';
+}
+function saveCurrentReport(){
+ if(!state.events.length&&!confirm('There are no recorded events. Save an empty report anyway?'))return null;
+ const r=createReport();persist();history.push(r);
+ try{localStorage.setItem(REPORTS_KEY,JSON.stringify(history))}catch(e){history.pop();alert('Could not save report history. Download a copy now. '+e.message);return r}
+ $('reportStatus').textContent='Final report saved on this iPad. Download a copy before resetting or clearing browser data.';
+ renderHistory();return r;
+}
+function latestOrCreate(){return history.length?history[history.length-1]:saveCurrentReport()}
+$('saveReport').addEventListener('click',()=>{const r=saveCurrentReport();if(r)saveFile(filename(r)+'.html',reportHTML(r),'text/html;charset=utf-8')});
+$('printReport').addEventListener('click',()=>{
+ const r=latestOrCreate();if(!r)return;
+ const win=window.open('','_blank');if(!win){alert('Allow pop-ups, or use Save final report and open the downloaded HTML to print.');return}
+ win.document.open();win.document.write(reportHTML(r));win.document.close();win.focus();setTimeout(()=>win.print(),400);
+});
+$('csvReport').addEventListener('click',()=>{
+ const r=latestOrCreate();if(!r)return;
+ const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const rows=[['Date','Opponent','Location','Quarter','Jersey','Player',...statColumns.map(c=>c[1])]];
+ for(const p of r.players)for(const q of [...reportPeriods,'GAME']){
+  const a=q==='GAME'?p.total:p.quarters[q];rows.push([r.game.date,r.game.opponent,r.game.location,q,p.number,p.name,...statColumns.map(c=>reportValue(a,c[0]))]);
+ }
+ saveFile(filename(r)+'.csv',rows.map(row=>row.map(quote).join(',')).join('\r\n'),'text/csv;charset=utf-8');
+});
+$('emailReport').addEventListener('click',()=>{
+ const r=latestOrCreate();if(!r)return;
+ const recipients=(gameMeta.recipients||'').split(/[,;\n]+/).map(x=>x.trim()).filter(x=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
+ if(!recipients.length){alert('Enter at least one valid recipient email address.');return}
+ const subject='Villa Park Basketball — Final Stats — '+(r.game.opponent||'Opponent')+' — '+(r.game.date||'Game');
+ const body='Villa Park '+r.home+' — '+r.away+' '+(r.game.opponent||'Opponent')+'\nDate: '+r.game.date+'\nLocation: '+r.game.location+'\n\nPlease see the attached final-game report (PDF).\n\nIMPORTANT: Attach the PDF before sending.';
+ window.location.href='mailto:'+recipients.join(',')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+});
+$('historyReports').addEventListener('click',e=>{
+ const b=e.target.closest('[data-report-id]');if(!b)return;
+ const r=history.find(x=>x.id===b.dataset.reportId);if(r)saveFile(filename(r)+'.html',reportHTML(r),'text/html;charset=utf-8');
+});
+renderHistory();
+$('filteredReport').addEventListener('click',()=>{
+ const panel=document.createElement('div');panel.style.cssText='position:fixed;inset:0;background:#0c172b;z-index:9999;overflow:auto;padding:20px;color:white';
+ panel.innerHTML='<h2>Custom player report</h2><label>Game <select id="customGame"></select></label><p><label>Period <select id="customPeriod"></select></label></p><div><button id="customAll">Select all</button> <button id="customNone">Clear all</button></div><div id="customPlayers"></div><p><button id="customHTML">Download report</button> <button id="customPDF">Print / Save PDF</button> <button id="customCSV">CSV</button> <button id="customEmail">Email stats</button> <button id="customClose">Close</button></p>';
+ document.body.appendChild(panel);const get=id=>panel.querySelector('#'+id);
+ const current=createReport(), games=[current,...history.slice().reverse()];
+ games.forEach((r,i)=>{const o=document.createElement('option');o.value=i;o.textContent=i===0?'Current game':r.game.date+' · '+(r.game.opponent||'Opponent')+' · '+r.home+'-'+r.away;get('customGame').appendChild(o)});
+ const source=()=>games[Number(get('customGame').value)];
+ function populate(){const r=source();get('customPlayers').replaceChildren();get('customPeriod').replaceChildren();for(const q of ['GAME',...(r.format==='halves'?['H1','H2']:['Q1','Q2','Q3','Q4']),...['OT1','OT2'].filter(q=>r.quarterScores[q]&&(r.quarterScores[q].home||r.quarterScores[q].away||r.players.some(p=>p.quarters[q]?.minutesMs>0)))]){const o=document.createElement('option');o.value=q;o.textContent=q==='GAME'?'Full game':q;get('customPeriod').appendChild(o)}r.players.forEach((p,i)=>{const l=document.createElement('label');l.style.cssText='display:block;padding:10px';const c=document.createElement('input');c.type='checkbox';c.checked=true;c.value=i;l.append(c,document.createTextNode(' #'+p.number+' '+p.name));get('customPlayers').appendChild(l)})}
+ const checks=()=>Array.from(get('customPlayers').querySelectorAll('input'));get('customGame').onchange=populate;get('customAll').onclick=()=>checks().forEach(c=>c.checked=true);get('customNone').onclick=()=>checks().forEach(c=>c.checked=false);get('customClose').onclick=()=>panel.remove();
+ function selection(){const r=source(),q=get('customPeriod').value,players=checks().filter(c=>c.checked).map(c=>r.players[Number(c.value)]);if(!players.length){alert('Select at least one player.');return null}return {r,q,players}}
+ function customRows(v){return v.players.map(p=>['#'+p.number+' '+p.name,...statColumns.map(c=>reportValue(v.q==='GAME'?p.total:p.quarters[v.q],c[0]))])}
+ function html(v){return '<!doctype html><html><meta charset="utf-8"><title>Selected player stats</title><style>body{font-family:Arial;margin:20px}table{border-collapse:collapse;width:100%;font-size:10px}td,th{border:1px solid #aaa;padding:4px}th{background:#dce8f7}@media print{@page{size:landscape}}</style><h1>Villa Park — Selected player statistics</h1><p>'+escReport(v.r.game.date)+' · '+escReport(v.r.game.opponent||'Opponent')+' · '+escReport(v.q==='GAME'?'Full game':v.q)+'</p><p>Team game score: '+v.r.home+'–'+v.r.away+'</p><table><thead><tr>'+['Player',...statColumns.map(c=>c[1])].map(x=>'<th>'+escReport(x)+'</th>').join('')+'</tr></thead><tbody>'+customRows(v).map(row=>'<tr>'+row.map(x=>'<td>'+escReport(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></html>'}
+ get('customHTML').onclick=()=>{const v=selection();if(v)saveFile(filename(v.r)+'-selected-'+v.q+'.html',html(v),'text/html;charset=utf-8')};
+ get('customPDF').onclick=()=>{const v=selection();if(!v)return;const w=window.open('','_blank');if(!w){alert('Allow pop-ups or download the report to print.');return}w.document.open();w.document.write(html(v));w.document.close();setTimeout(()=>w.print(),400)};
+ get('customCSV').onclick=()=>{const v=selection();if(!v)return;const rows=[['Date','Opponent','Period','Player',...statColumns.map(c=>c[1])],...customRows(v).map(row=>[v.r.game.date,v.r.game.opponent,v.q,...row])];saveFile(filename(v.r)+'-selected-'+v.q+'.csv',rows.map(row=>row.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8')};
+ get('customEmail').onclick=()=>{const v=selection();if(!v)return;const body=[v.r.game.date+' · '+v.r.game.opponent+' · '+v.q,...customRows(v).map(row=>row[0]+': '+statColumns.map((c,i)=>c[1]+' '+row[i+1]).join(' | '))].join('\n\n');window.location.href='mailto:'+encodeURI((gameMeta.recipients||'').replace(/;\s*/g,','))+'?subject='+encodeURIComponent('Villa Park — Selected player stats')+'&body='+encodeURIComponent(body)};
+ populate();
+});
+
+// Full local-data backup. The backup file stays on the user's device; no cloud upload.
+const BACKUP_VERSION=1;
+$('exportBackup').addEventListener('click',()=>{
+ try{
+  flushClock();persist();
+  const backup={type:'vp-basketball-controller-backup',version:BACKUP_VERSION,exportedAt:new Date().toISOString(),
+   state:JSON.parse(JSON.stringify(state)),history:JSON.parse(JSON.stringify(history)),meta:{...gameMeta}};
+  saveFile('VP-basketball-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(backup,null,2),'application/json;charset=utf-8');
+  $('backupStatus').textContent='Backup downloaded. Keep the JSON file somewhere safe.';
+ }catch(e){$('backupStatus').textContent='Backup failed: '+e.message;alert('Backup failed. Do not reset anything. '+e.message)}
+});
+$('importBackup').addEventListener('click',()=>$('backupFile').click());
+$('backupFile').addEventListener('change',async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{
+  if(file.size>15*1024*1024)throw Error('File is too large (15 MB limit).');
+  const backup=JSON.parse(await file.text());
+  if(backup?.type!=='vp-basketball-controller-backup'||backup.version!==BACKUP_VERSION||
+   !backup.state||!Array.isArray(backup.state.roster)||!Array.isArray(backup.state.events)||
+   !Array.isArray(backup.history)||!backup.meta||typeof backup.meta!=='object'||Array.isArray(backup.meta))
+   throw Error('Not a valid Villa Park full backup file.');
+  if(!backup.state.roster.every(p=>p&&typeof p.id==='string'&&typeof p.name==='string'&&typeof p.number==='string'))
+   throw Error('Backup roster has invalid entries.');
+  if(!backup.state.events.every(ev=>ev&&typeof ev==='object'))throw Error('Backup events are invalid.');
+  if(!backup.history.every(r=>r&&typeof r.id==='string'&&Array.isArray(r.players)))throw Error('Backup reports are invalid.');
+  if(!confirm('RESTORE BACKUP?\n\nThis REPLACES the roster, saved reports, current game and game details on THIS iPad. Download a backup of this iPad first if it has anything you want to keep.\n\nContinue?'))return;
+  const original=[KEY,REPORTS_KEY,META_KEY].map(k=>[k,localStorage.getItem(k)]);
+  try{
+   localStorage.setItem(KEY,JSON.stringify(backup.state));
+   localStorage.setItem(REPORTS_KEY,JSON.stringify(backup.history));
+   localStorage.setItem(META_KEY,JSON.stringify(backup.meta));
+  }catch(writeError){for(const [k,v] of original){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(_){}}throw writeError}
+  alert('Backup restored. The controller will reload now.');location.reload();
+ }catch(err){$('backupStatus').textContent='Restore failed: '+err.message;alert('Restore failed; no backup was applied. '+err.message)}
+ finally{e.target.value=''}
+});
+
+</script></body></html>
