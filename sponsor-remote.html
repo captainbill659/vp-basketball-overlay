@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Villa Park Sponsor Remote</title>
+<title>Version 4.5 — Villa Park Sponsor Remote</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #07172c; color: #fff; font: 1.1rem system-ui, sans-serif; }
@@ -28,11 +28,17 @@ input,select{max-width:100%;font:inherit}#sponsorEditor label{display:block;marg
   <a href="./basketball-home.html">← Basketball Hub</a>
   <h1>Sponsor Management</h1>
   <p id="connection" role="status">Connecting to Firebase…</p>
+  <button id="reconnect" type="button" disabled>Reconnect</button>
   <button id="signIn" type="button" disabled>Sign in with Google</button>
   <p id="status" role="status">Checking sponsor banner…</p>
-  <div class="ads">
+  <details><summary>Advertisement durations</summary>
+<label>Warmup (minutes) <input id="warmupMinutes" type="number" min="1" max="60" value="15"></label>
+<label>Halftime (minutes) <input id="halftimeMinutes" type="number" min="1" max="60" value="10"></label>
+<label>Timeout (seconds) <input id="timeoutSeconds" type="number" min="1" max="120" value="30"></label>
+</details><div class="ads">
     <button type="button" data-sponsor-mode="warmups" disabled>Warmup</button>
-    <button type="button" data-sponsor-mode="timeout" disabled>Timeout</button>
+    <button type="button" data-sponsor-mode="timeout" disabled>Timeout (custom)</button>
+    <button type="button" data-sponsor-mode="timeout" data-duration="60" disabled>60s Timeout</button>
     <button type="button" data-sponsor-mode="halftime" disabled>Halftime</button>
   </div>
   <button class="hide" type="button" data-sponsor-mode="game" disabled>Hide Ad</button>
@@ -65,8 +71,14 @@ const channel = { connected: false, banner: null };
 let user = null;
 let slides = [];
 let sending = false;
+let reconnecting = false;
 
 const $=id=>document.getElementById(id);
+for(const id of ['warmupMinutes','halftimeMinutes','timeoutSeconds']){
+  const field=$(id);
+  try{const saved=localStorage.getItem('vp-ad-duration-'+id);if(saved!==null)field.value=saved;}catch(e){}
+  field.addEventListener('change',()=>{try{localStorage.setItem('vp-ad-duration-'+id,field.value)}catch(e){}});
+}
 const sponsorStorageKey = 'vp-basketball-sponsors-v1';
 const sponsorLimit = 12;
 let sponsorList = [{name: 'StockRoom OC', logo: ''}];
@@ -209,8 +221,10 @@ $('importCatalog').onclick=()=>{if(!slides.length){feedback.textContent='No exis
 const publish=document.createElement('button');publish.textContent='Publish saved sponsor list';publish.onclick=publishCatalog;$('manageSponsors').append(publish);
 function render() {
   signIn.hidden = Boolean(user);
+  $("reconnect").disabled = !user || sending || reconnecting;
+  connection.style.color = !user ? "" : reconnecting ? "#fbbf24" : channel.connected ? "#86efac" : "#fca5a5";
   connection.textContent = !user ? 'Sign in with the Google account you use for the scoring controller.'
-    : !channel.connected ? 'Reconnecting…'
+    : reconnecting ? 'Reconnecting…' : !channel.connected ? 'Disconnected — automatic retry active'
     : !slides.length ? 'Connected. Add or publish sponsors below.'
     : 'Connected';
   for (const button of buttons) {
@@ -226,6 +240,18 @@ try {
   const db = firebase.database();
   const auth = firebase.auth();
   watchSponsorChannel(db, channel, render);
+  $("reconnect").onclick = () => {
+    if (!user || sending || reconnecting) return;
+    reconnecting = true;
+    channel.connected = false;
+    render();
+    db.goOffline();
+    setTimeout(() => {
+      db.goOnline();
+      reconnecting = false;
+      render();
+    }, 300);
+  };
   db.ref('liveScore/sponsorCatalog').on('value', snapshot => {
     const catalog = snapshot.val();
     slides = Array.isArray(catalog) ? catalog.filter(Boolean) : [];
@@ -250,7 +276,9 @@ try {
       feedback.textContent = '';
       render();
       try {
-        const banner = makeSponsorBanner(button.dataset.sponsorMode, slides);
+        const mode=button.dataset.sponsorMode;
+        const duration=mode==='timeout' ? Number(button.dataset.duration || $('timeoutSeconds').value) : mode==='warmups' ? Number($('warmupMinutes').value)*60 : mode==='halftime' ? Number($('halftimeMinutes').value)*60 : undefined;
+        const banner = makeSponsorBanner(mode, slides, duration);
         await db.ref('liveScore/sponsor').set(banner);
       } catch (error) {
         feedback.textContent = 'Could not update the ad. ' + error.message;
