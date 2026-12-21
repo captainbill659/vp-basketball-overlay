@@ -69,12 +69,12 @@ body{padding:7px 10px}header h1{font-size:20px;margin:0}header small{font-size:1
 'use strict';
 const KEY='dual-preview-vp-controller-players-v1', OLD_KEY='dual-preview-vp-controller-v1';
 const PERIODS=['Q1','Q2','Q3','Q4','H1','H2','OT1','OT2'];
-const defaultRoster=()=>Array.from({length:16},(_,i)=>({id:'p'+(i+1),number:'',name:'Player '+(i+1),position:'G'}));
+const defaultRoster=()=>{for(const key of ['vp-controller-players-v1','test45-vp-controller-players-v1']){try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(Array.isArray(saved?.roster)&&saved.roster.length>=5&&saved.roster.some(p=>p.number))return JSON.parse(JSON.stringify(saved.roster));}catch(e){}}return Array.from({length:16},(_,i)=>({id:'p'+(i+1),number:'',name:'Player '+(i+1),position:'G'}))};
 const blank=()=>({period:'Q1',roster:defaultRoster(),court:['p1','p2','p3','p4','p5'],events:[],clock:{format:'quarters',minutes:8,otMinutes:4,remainingMs:480000,mode:'game',show:true,running:false,startedAt:null,playerMs:{},periodMs:{}}});
 let firebaseConnected=false,sendStarted=0,lastAckMs=null;
 let state=blank(), selected=null, swapOut=[], auth=null, db=null, currentUser=null, syncing=false,pending=false,changeVersion=0;
 try{const old=JSON.parse(localStorage.getItem(KEY));if(old&&Array.isArray(old.events)&&Array.isArray(old.roster))state=old;else{const prev=JSON.parse(localStorage.getItem(OLD_KEY));if(prev&&Array.isArray(prev.events)){state.events=prev.events.map(e=>({team:e.team,kind:'points',value:Number(e.points)||0,period:e.period||'Q1',at:e.at||Date.now(),playerId:null}));state.period=prev.period||'Q1';}}}catch(e){console.warn('Local state load:',e)}
-if(!Array.isArray(state.court))state.court=['p1','p2','p3','p4','p5'];
+if(!Array.isArray(state.court))state.court=['p1','p2','p3','p4','p5'];if(!state.roster.some(p=>p.number)&&!state.events.length){const imported=defaultRoster();if(imported.some(p=>p.number)){state.roster=imported;state.court=imported.slice(0,5).map(p=>p.id);}}if(state.court.length!==5||state.court.some(id=>!state.roster.some(p=>p.id===id)))state.court=state.roster.slice(0,5).map(p=>p.id);
 const $=id=>document.getElementById(id);
 // Playing time is stored by player and period. Reloading never silently adds elapsed wall time.
 const clockDefaults=()=>({format:'quarters',minutes:8,otMinutes:4,remainingMs:480000,mode:'game',show:true,running:false,startedAt:null,playerMs:{},periodMs:{}});
