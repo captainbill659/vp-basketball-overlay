@@ -32,7 +32,7 @@ body{padding:7px 10px}header h1{font-size:20px;margin:0}header small{font-size:1
 #clockPanel #timeoutCounts{font-size:11px;line-height:1.4;margin-top:5px}
 @media(max-width:740px){#clockPanel .clockControlsLayout{gap:8px}#clockPanel .clockMainControls{flex-basis:100%}#clockPanel .clockTimeoutControls{flex-basis:100%;min-width:0}#clockPanel #timeoutCounts{font-size:11px}}
 #assistPanel{margin:6px 0;padding:8px;background:#203657;border-radius:8px}#assistChoices{display:flex;gap:5px;flex-wrap:wrap}#assistChoices button{font-size:12px} .bonus{color:#ffda6b;font-weight:bold}.teamFouls{font-size:12px;margin:4px 0}.points button[data-opponent-foul]{background:#813743}.quickgrid.v42grid{grid-template-columns:repeat(35,minmax(0,1fr))}.v42grid button{grid-column:span 5!important;padding:5px;font-size:clamp(10px,1.5vw,16px);min-height:48px}.v42grid button:nth-child(n+8){grid-column:span 7!important}.v42grid button:nth-child(8),.v42grid button:nth-child(9){background:#35649a}.scorebox .points{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;gap:6px}.scorebox .points button{width:100%;min-width:0;min-height:48px;padding:5px 2px;font-size:18px}.scorebox button[data-action="foul"]{background:#813743}</style><style id="syncStable">.statusline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:48px 48px;gap:6px;height:102px;align-items:center}.statusline>span{min-width:0;max-height:44px;overflow:auto;overflow-wrap:anywhere;font-size:12px;line-height:14px}.statusline>button{min-width:0;padding:4px;font-size:12px}#prismHeartbeat{grid-area:1/1}#coachHeartbeat{grid-area:1/2}#coachFeedStatus{grid-area:1/3}#connection{grid-area:2/1}#retrySync{grid-area:2/2}#signin,#signout{grid-area:2/3}</style></head>
-<body><header><div><small>VILLA PARK BASKETBALL · V4.5.2</small><h1>Player Score Controller</h1></div><span class="pill" id="saved">Loading…</span></header>
+<body><header><div><small>VILLA PARK BASKETBALL · V4.5.3</small><h1>Player Score Controller</h1></div><span class="pill" id="saved">Loading…</span></header>
 <div class="statusline" style="margin-top:8px"><span id="prismHeartbeat" role="status">🔴 PRISM — Not responding</span><span id="coachHeartbeat" role="status">🔴 Coach — Not responding</span><span id="coachFeedStatus" class="muted"></span><span id="connection" class="muted" role="status">Connecting to Firebase…</span><button id="retrySync" class="secondary">Reconnect</button><button id="signin" class="secondary">Sign in with Google</button><button id="signout" class="secondary hidden">Sign out</button></div>
 <div class="scoregrid"><section class="scorebox"><b>VILLA PARK</b><div id="home" class="score">0</div><div class="teamFouls" id="homeFouls"></div><button data-action="foul">Foul +1</button><div class="muted" style="font-size:12px">Select a player to score</div></section><section class="scorebox"><b>OPPONENT</b><div id="away" class="score">0</div><div class="teamFouls" id="awayFouls"></div><div class="points"><button data-opponent="1">+1</button><button data-opponent="2">+2</button><button data-opponent="3">+3</button><button data-opponent="-1" class="danger">−1</button><button data-opponent-foul>FOUL</button></div></section></div>
 <div class="controls"><label>Quarter <select id="period"><option>Q1</option><option>Q2</option><option>Q3</option><option>Q4</option><option>OT1</option><option>OT2</option></select></label><button class="secondary" id="undo">↶ Undo last action</button><button class="secondary" id="statHistory">Stat history</button><button class="secondary" id="subToggle">Substitutions</button><button class="secondary" id="rosterToggle">Edit roster</button></div>
@@ -54,7 +54,7 @@ body{padding:7px 10px}header h1{font-size:20px;margin:0}header small{font-size:1
 </div>
 <div class="actions" style="margin-top:12px;justify-content:flex-start">
 <button id="saveReport">Save final report</button><button class="secondary" id="filteredReport">Custom player report</button>
-<button class="secondary" id="printReport">Print / Save PDF</button>
+<button class="secondary" id="printReport">Print / Save PDF</button><button class="secondary" id="jpegReport">Download JPEG</button>
 <button class="secondary" id="csvReport">Download CSV</button>
 <button class="secondary" id="emailReport">Email final stats</button>
 </div>
@@ -333,7 +333,7 @@ const statColumns=[['points','PTS'],['rebO','OREB'],['rebD','DREB'],['assist','A
 const reportValue=(a,key)=>key==='minutesMs'?mmss(a.minutesMs||0):key==='fgPct'?pct(a.fgm,a.fga):key==='fg2Pct'?pct(a.fg2m,a.fg2a):key==='fg3Pct'?pct(a.fg3m,a.fg3a):key==='ftPct'?pct(a.ftm,a.fta):(a[key]??0);
 const escReport=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function reportHTML(r){
- const table=(title,period)=>`<h2>${escReport(title)}</h2><table><thead><tr><th>Player</th>${statColumns.map(c=>'<th>'+c[1]+'</th>').join('')}</tr></thead><tbody>${r.players.map(p=>{const a=period?p.quarters[period]:p.total;return `<tr><td>#${escReport(p.number)} ${escReport(p.name)}</td>${statColumns.map(c=>'<td>'+reportValue(a,c[0])+'</td>').join('')}</tr>`}).join('')}</tbody></table>`;
+ const table=(title,period)=>`<h2>${escReport(title)}</h2><table><thead><tr><th>Player</th>${statColumns.map(c=>'<th>'+c[1]+'</th>').join('')}</tr></thead><tbody>${(period?r.players:r.players.slice().sort((a,b)=>(b.total.points||0)-(a.total.points||0))).map(p=>{const a=period?p.quarters[period]:p.total;return `<tr><td>#${escReport(p.number)} ${escReport(p.name)}</td>${statColumns.map(c=>'<td>'+reportValue(a,c[0])+'</td>').join('')}</tr>`}).join('')}</tbody></table>`;
  const base=r.format==='halves'?['H1','H2']:['Q1','Q2','Q3','Q4'];const qs=reportPeriods.filter(q=>base.includes(q)||((q.startsWith('OT'))&&(r.quarterScores[q].home||r.quarterScores[q].away||r.players.some(p=>p.quarters[q].minutesMs>0))));
  return `<!doctype html><html><head><meta charset="utf-8"><title>Villa Park Final Stats</title><style>body{font-family:Arial,sans-serif;color:#14243b;margin:24px}h1{color:#173d78}h2{margin-top:24px;font-size:18px}table{border-collapse:collapse;width:100%;font-size:9px;margin:8px 0 20px}th,td{border:1px solid #aeb9c9;padding:3px;text-align:right}th:first-child,td:first-child{text-align:left}th{background:#dce8f7}tbody tr:nth-child(even){background:#e9e9e9}table{print-color-adjust:exact;-webkit-print-color-adjust:exact}@media print{@page{size:landscape;margin:8mm}body{margin:0}h2{break-after:avoid}table{break-inside:avoid}}</style></head><body><h1>Villa Park Basketball — Final Game Report</h1><p><b>Date:</b> ${escReport(r.game.date)} &nbsp; <b>Opponent:</b> ${escReport(r.game.opponent||'Not entered')} &nbsp; <b>Location:</b> ${escReport(r.game.location||'Not entered')}</p><h2>Final: Villa Park ${r.home} — ${r.away} ${escReport(r.game.opponent||'Opponent')}</h2><p><b>Villa Park timeouts:</b> 30-second used ${r.timeouts?.used30??0}, remaining ${r.timeouts?.remaining30??2}; 60-second used ${r.timeouts?.used60??0}, remaining ${r.timeouts?.remaining60??3}.</p><h2>Quarter scores</h2><table><thead><tr><th>Team</th>${qs.map(q=>'<th>'+q+'</th>').join('')}<th>Total</th></tr></thead><tbody>${[['Villa Park','home'],[r.game.opponent||'Opponent','away'],['Villa Park fouls','homeFouls'],['Opponent fouls','awayFouls']].map(([name,key])=>'<tr><td>'+escReport(name)+'</td>'+qs.map(q=>'<td>'+(r.quarterScores[q][key]??'—')+'</td>').join('')+'<td>'+(key.endsWith('Fouls')?(qs.every(q=>r.quarterScores[q][key]!=null)?qs.reduce((n,q)=>n+r.quarterScores[q][key],0):'—'):r[key])+'</td></tr>').join('')}</tbody></table>${table('Full-game player statistics',null)}${qs.map(q=>table(q+' player statistics',q)).join('')}<p>Report saved ${escReport(new Date(r.savedAt).toLocaleString())}. Shooting totals: FGM/FGA are made/attempted 2- and 3-point field goals; FTM counts made free throws. Missed free throws are tracked using the Miss FT button. Shooting percentages show a dash when no attempts were recorded. Quarter stats reflect the quarter selected when each event was recorded.</p></body></html>`;
 }
@@ -353,6 +353,37 @@ function saveCurrentReport(){
 }
 function latestOrCreate(){return history.length?history[history.length-1]:saveCurrentReport()}
 $('saveReport').addEventListener('click',()=>{const r=saveCurrentReport();if(r)saveFile(filename(r)+'.html',reportHTML(r),'text/html;charset=utf-8')});
+$('jpegReport').addEventListener('click',()=>{
+ try{
+ const r=createReport();
+ const doc=new DOMParser().parseFromString(reportHTML(r),'text/html');
+ const width=1800, margin=36, inner=width-2*margin, rowH=32;
+ const blocks=Array.from(doc.body.children);
+ const height=2*margin+blocks.reduce((n,e)=>n+(e.tagName==='TABLE'?e.rows.length*rowH+20:e.tagName==='H1'?62:e.tagName==='H2'?48:Math.max(54,Math.ceil(e.textContent.length/110)*26+18)),0);
+ const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);let y=margin;
+ function fit(t,x,yy,w){ctx.fillText(t,x,yy,w)}
+ for(const e of blocks){
+ if(e.tagName==='TABLE'){
+ const rows=Array.from(e.rows),count=rows[0].cells.length,first=count>10?270:340,cw=(inner-first)/(count-1);
+ for(const [i,row] of rows.entries()){
+ ctx.fillStyle=i===0?'#dce8f7':i%2===0?'#edf1f5':'#fff';ctx.fillRect(margin,y,inner,rowH);
+ ctx.font=(i===0?'bold ':'')+'19px Arial';ctx.textBaseline='middle';
+ let x=margin;
+ for(const [j,cell] of Array.from(row.cells).entries()){
+ const w=j===0?first:cw;ctx.strokeStyle='#aeb9c9';ctx.strokeRect(x,y,w,rowH);ctx.fillStyle='#14243b';ctx.textAlign=j===0?'left':'center';fit(cell.textContent,j===0?x+7:x+w/2,y+rowH/2,w-12);x+=w;
+ }y+=rowH;
+ }y+=20;
+ }else{
+ const heading=e.tagName==='H1'||e.tagName==='H2';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle=heading?'#173d78':'#14243b';ctx.font=e.tagName==='H1'?'bold 38px Arial':heading?'bold 28px Arial':'23px Arial';
+ if(heading){fit(e.textContent,margin,y+5,inner);y+=e.tagName==='H1'?62:48;}
+ else{let line='',yy=y+4;for(const word of e.textContent.split(/\s+/)){const next=line?line+' '+word:word;if(ctx.measureText(next).width>inner&&line){fit(line,margin,yy,inner);yy+=26;line=word}else line=next;}fit(line,margin,yy,inner);y+=Math.max(54,Math.ceil(e.textContent.length/110)*26+18);}
+ }
+ }
+ canvas.toBlob(blob=>{if(!blob){alert('JPEG export failed. Use HTML or PDF instead.');return;}saveFile(filename(r)+'.jpg',blob,'image/jpeg');},'image/jpeg',0.94);
+ }catch(e){alert('JPEG export failed: '+e.message);}
+});
 $('printReport').addEventListener('click',()=>{
  const r=latestOrCreate();if(!r)return;
  const win=window.open('','_blank');if(!win){alert('Allow pop-ups, or use Save final report and open the downloaded HTML to print.');return}
