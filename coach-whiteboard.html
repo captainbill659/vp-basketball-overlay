@@ -27,6 +27,19 @@ let plays=[],storageOK=true;
 function validBoard(b){return b&&typeof b.full==='boolean'&&typeof b.defense==='boolean'&&Array.isArray(b.players)&&b.players.length===11&&b.players.every((p,i)=>p&&p.type===(i<5?'o':i<10?'d':'ball')&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=-105&&p.x<=605&&p.y>=-35&&p.y<=(b.full?875:455)&&(i>=5||typeof p.label==='string'&&p.label.length<=12))&&Array.isArray(b.marks)&&b.marks.length<=2000&&b.marks.every(m=>m&&['Draw','Cut','Pass','Screen'].includes(m.mode)&&Array.isArray(m.points)&&m.points.length>=2&&m.points.length<=20000&&m.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&p[0]>=-105&&p[0]<=605&&p[1]>=-35&&p[1]<=(b.full?875:455)))}
 function validList(a){return Array.isArray(a)&&a.length<=500&&new Set(a.map(p=>p?.id)).size===a.length&&a.every(p=>p&&typeof p.id==='string'&&typeof p.name==='string'&&p.name.trim()&&p.name.length<=100&&cats.includes(p.category)&&typeof p.favorite==='boolean'&&validBoard(p.board)&&(p.frames===undefined||(Array.isArray(p.frames)&&p.frames.length<=40&&p.frames.every(validBoard))))}
 try{const raw=localStorage.getItem(key);if(raw){const a=JSON.parse(raw);if(!validList(a))throw Error('Invalid stored playbook');plays=a}}catch(e){storageOK=false;status('Storage unavailable or invalid. Existing data has not been overwritten.')}
+// Optional sample plays, installed only once on a fresh production playbook.
+if(storageOK&&localStorage.getItem(key)===null){
+ const sample=(positions,ball,marks=[])=>({full:false,defense:false,players:[...positions.map((p,i)=>({x:p[0],y:p[1],label:String(i+1),type:'o'})),...Array.from({length:5},(_,i)=>({...tray(i+5),type:'d'})),{x:ball[0],y:ball[1],type:'ball'}],marks});
+ const mark=(mode,a,b)=>({mode,points:[a,b]});
+ const a=sample([[110,-12],[190,145],[310,145],[100,270],[400,270]],[110,-12]);
+ const b=sample([[110,-12],[250,75],[190,145],[100,270],[400,270]],[110,-12],[mark('Screen',[310,145],[190,145]),mark('Cut',[190,145],[250,75])]);
+ const c=sample([[110,35],[250,75],[190,145],[100,270],[400,270]],[250,75],[mark('Pass',[110,-12],[250,75])]);
+ const d=sample([[-12,260],[100,220],[250,200],[380,110],[390,330]],[-12,260]);
+ const e=sample([[-12,260],[65,260],[100,220],[380,110],[390,330]],[-12,260],[mark('Screen',[250,200],[100,220]),mark('Cut',[100,220],[65,260])]);
+ const f=sample([[45,300],[65,260],[100,220],[380,110],[390,330]],[65,260],[mark('Pass',[-12,260],[65,260])]);
+ const examples=[{id:'sample-baseline-v1',name:'DEMO · Baseline screen and cut',category:'Baseline left',favorite:false,board:a,frames:[a,b,c]},{id:'sample-sideline-v1',name:'DEMO · Sideline safety inbound',category:'Sideline left',favorite:false,board:d,frames:[d,e,f]}];
+ try{if(validList(examples)){localStorage.setItem(key,JSON.stringify(examples));plays=examples;status('Two editable demo plays loaded. Delete them whenever you like.')}}catch(e){status('Demo plays could not be saved.')}
+}
 function option(el,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;el.append(o)}
 cats.forEach(c=>option(pb('category'),c,c));option(pb('filterPlay'),'','All categories');cats.forEach(c=>option(pb('filterPlay'),c,c));
 function list(id=pb('savedPlay').value){const el=pb('savedPlay');el.replaceChildren();option(el,'','Choose saved play');plays.filter(p=>(!pb('filterPlay').value||p.category===pb('filterPlay').value)&&(!pb('favOnly').checked||p.favorite)).sort((a,b)=>Number(b.favorite)-Number(a.favorite)||a.name.localeCompare(b.name)).forEach(p=>option(el,p.id,(p.favorite?'★ ':'')+p.name+' · '+p.category));el.value=id;if(!el.value)el.value=''}
