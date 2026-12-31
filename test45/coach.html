@@ -8,7 +8,7 @@
 <div class="wrap"><table><thead><tr><th>Player</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>FOUL</th><th>FG%</th><th>2PT%</th><th>3PT%</th><th>FT%</th></tr></thead><tbody id="players"><tr><td>Waiting for game data…</td></tr></tbody></table></div>
 <p><small>View only. Statistics refresh automatically when the scoring iPad sends updates. The link is a secret access link; anyone who obtains it can view the dashboard.</small></p>
 </section><script>
-(()=>{const a=document.getElementById('statsTab'),b=document.getElementById('boardTab'),p=document.getElementById('statsPanel'),q=document.getElementById('boardPanel'),f=document.getElementById('boardFrame');function show(board){if(board&&!f.hasAttribute('src'))f.src='coach-whiteboard.html?v=01';p.hidden=board;q.hidden=!board;a.setAttribute('aria-pressed',String(!board));b.setAttribute('aria-pressed',String(board));a.style.background=board?'#263e60':'#3976b8';b.style.background=board?'#3976b8':'#263e60';a.style.color=b.style.color='white'}a.onclick=()=>show(false);b.onclick=()=>show(true);show(false)})();
+(()=>{const a=document.getElementById('statsTab'),b=document.getElementById('boardTab'),p=document.getElementById('statsPanel'),q=document.getElementById('boardPanel'),f=document.getElementById('boardFrame');function show(board){if(board&&!f.hasAttribute('src'))f.src='coach-whiteboard.html?v=03';p.hidden=board;q.hidden=!board;a.setAttribute('aria-pressed',String(!board));b.setAttribute('aria-pressed',String(board));a.style.background=board?'#263e60':'#3976b8';b.style.background=board?'#3976b8':'#263e60';a.style.color=b.style.color='white'}a.onclick=()=>show(false);b.onclick=()=>show(true);show(false)})();
 </script><script>
 'use strict';
 const firebaseConfig={"apiKey":"AIzaSyDXCuXc1vjSrskpHUdeGZaoxSDphy9g5K0","authDomain":"vp-basketball-v45-test.firebaseapp.com","databaseURL":"https://vp-basketball-v45-test-default-rtdb.firebaseio.com","projectId":"vp-basketball-v45-test","storageBucket":"vp-basketball-v45-test.firebasestorage.app","messagingSenderId":"74381660340","appId":"1:74381660340:web:ca9c128a906cfcce8487e1"};
@@ -29,7 +29,9 @@ function updateConnectionStatus(){
  if(age>=60){el.className='warn';el.textContent='STALE DATA — No update for '+Math.floor(age/60)+'m '+(age%60)+'s (last '+time+'). Check scoring iPad connection or whether game is paused.';return}
  el.className='good';el.textContent='Connected • Last scoring update '+time+(age>=20?' ('+age+'s ago)':'');
 }
-setInterval(updateConnectionStatus,5000);
+function sendBoardLineup(){const f=$('boardFrame');if(!f?.hasAttribute('src'))return;const ids=data?.onCourt;const roster=data?.players;const fresh=connected&&!readError&&data?.updatedAt&&Date.now()-data.updatedAt<60000;const five=fresh&&Array.isArray(ids)&&ids.length===5&&Array.isArray(roster)?ids.map(id=>roster.find(p=>p.id===id)):[];const valid=five.length===5&&five.every(p=>p&&p.number!=null&&String(p.number).trim()!=='');f.contentWindow?.postMessage({type:'vp-whiteboard-lineup',players:valid?five.map(p=>({number:String(p.number)})):null},location.origin)}
+window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===$('boardFrame').contentWindow&&e.data?.type==='vp-whiteboard-ready')sendBoardLineup()});
+setInterval(()=>{updateConnectionStatus();sendBoardLineup()},5000);
 window.addEventListener('online',updateConnectionStatus);
 window.addEventListener('offline',updateConnectionStatus);
 function render(){
@@ -65,7 +67,7 @@ try{
  database.ref('.info/connected').on('value',snap=>{connected=snap.val()===true;connectionKnown=true;updateConnectionStatus()});
  database.ref('coachFeeds/'+token).on('value',snap=>{
   data=snap.val();lastReceivedAt=Date.now();readError='';
-  if(data)render();else updateConnectionStatus();
+  if(data)render();else updateConnectionStatus();sendBoardLineup();
  },err=>{readError='Cannot read coach feed. Check Firebase rules: '+err.message;updateConnectionStatus()});
 }catch(e){readError='Dashboard connection failed: '+e.message;updateConnectionStatus()}
 </script></body></html>
